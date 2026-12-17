@@ -1,11 +1,16 @@
-AWSTemplateFormatVersion: '2010-09-09'
+﻿AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: FrostGuard - Solar-powered Rabi crop frost-protection telemetry & alerts
+Description: FrostGuard - Serverless IoT frost-protection & alerting system
 
 Globals:
   Function:
     Timeout: 10
-    Runtime: python3.12
+    Runtime: python3.11
+  Api:
+    Cors:
+      AllowMethods: "'POST,OPTIONS'"
+      AllowHeaders: "'Content-Type'"
+      AllowOrigin: "'*'"
 
 Resources:
   FrostGuardState:

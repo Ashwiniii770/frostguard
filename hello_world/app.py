@@ -1,4 +1,4 @@
-import json
+﻿import json
 import os
 import boto3
 from decimal import Decimal
@@ -48,7 +48,12 @@ def lambda_handler(event, context):
 
     return {
         "statusCode": 200,
-        "headers": {"Content-Type": "application/json"},
+        "headers": {
+            "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Headers": "Content-Type",
+            "Access-Control-Allow-Methods": "POST,OPTIONS",
+        },
         "body": json.dumps({
             "device_id": device_id,
             "frost_risk": frost_risk,
