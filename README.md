@@ -1,39 +1,43 @@
-# FrostGuard
+@'
+# ❄️ FrostGuard — Serverless IoT Frost-Protection & Alerting System
 
-**Automated, serverless IoT frost-protection & alerting system for Rabi crops in Andhra Pradesh and Telangana.**
+![AWS](https://img.shields.io/badge/AWS-ap--south--1-FF9900?style=flat-square&logo=amazonaws)
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python)
+![IaC](https://img.shields.io/badge/IaC-AWS%20SAM-232F3E?style=flat-square)
+![Tests](https://img.shields.io/badge/pytest-5%20passed-brightgreen?style=flat-square)
 
-Built for **AWS Winter Hacks (Dec 2026)** | Region: `ap-south-1` (Mumbai) | Stack: AWS SAM, API Gateway, Lambda (Python 3.12), DynamoDB, SNS
+**FrostGuard** is a production-oriented, serverless AWS backend and live telemetry dashboard designed to protect **Rabi crops in Telangana and Andhra Pradesh** from sudden overnight frost damage.
 
----
-
-## 1. The Problem
-Sudden overnight temperature drops during the Rabi season can damage temperature-sensitive crops before farmers even wake up. Manual monitoring is unreliable, and most commercial greenhouse automation systems are too expensive for smallholder farms.
-
-## 2. The Solution
-**FrostGuard** monitors field conditions in real time using environmental telemetry (temperature, humidity, and soil moisture). Whenever frost risk crosses safe thresholds, the serverless AWS backend:
-1. Evaluates the reading in real time via **AWS Lambda**.
-2. Updates the latest node state and action (`HEATERS_ON` / `STANDBY`) in **Amazon DynamoDB**.
-3. Dispatches an instant **Amazon SNS** email alert so farmers know immediately when the solar-powered soil warmth wire and 12V warm air fan are triggered.
-
-### Frost Detection Rule
-Frost risk triggers **`HEATERS_ON`** when **all three** conditions hold:
-- **Temperature:** `< 10°C`
-- **Humidity:** `> 85%`
-- **Soil Moisture:** `> 60%`
-
-Otherwise, the node stays in **`STANDBY`**.
+Built for **AWS Winter Hacks 2026**, it evaluates real-time environmental telemetry (`temperature`, `humidity`, `soil moisture`), activates automated heating logic (`HEATERS_ON` / `STANDBY`), persists device state atomically, and sends farmer alerts without duplicate email spam.
 
 ---
 
-## 3. Architecture
+## 🏗️ Architecture (`ap-south-1`, deployed via AWS SAM)
 
 ```text
-ESP32 Field Node / farm_sim.py (normal | frost_event | recovery)
-                           │
-                           ▼  POST /telemetry
-                  Amazon API Gateway
-                           │
-                           ▼
-        AWS Lambda (EvaluateFrostFunction · Python 3.12)
-                 ├──► Amazon DynamoDB (FrostGuardState)
-                 └──► Amazon SNS (FrostAlertTopic) ──► Farmer Email Alert
+[ESP32 / farm_sim.py / Browser Dashboard]
+                    │
+                    ▼  POST /telemetry (CORS enabled)
+          ┌───────────────────┐
+          │ Amazon API Gateway│
+          └─────────┬─────────┘
+                    │
+                    ▼
+       ┌─────────────────────────┐
+       │ AWS Lambda (Python 3.11)│◄── Strict input validation & structured JSON logs
+       │  EvaluateFrostFunction  │
+       └───────┬─────────┬───────┘
+               │         │
+  Single atomic│         │ State-transition alert only
+  put_item     │         │ (STANDBY -> HEATERS_ON)
+  ALL_OLD      ▼         ▼
+     ┌──────────────┐  ┌──────────────┐
+     │   DynamoDB   │  │  Amazon SNS  │──► Farmer Email Alerts
+     │FrostGuardState│ └──────────────┘
+     └──────────────┘         ▲
+                              │ Error Alarm
+       ┌──────────────┐  ┌────┴───────────────┐
+       │  Amazon SQS  │  │ Amazon CloudWatch  │
+       │ FrostGuardDLQ│  │Lambda Error Alarm  │
+       └──────────────┘  └────────────────────┘
+     (Failed invocations)
