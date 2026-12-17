@@ -5,13 +5,11 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 
 import boto3
-from botocore.exceptions import ClientError
+from botocore.config import Config
 
-# Structured logging for CloudWatch Insights
 logger = logging.getLogger()
 logger.setLevel(os.environ.get("LOG_LEVEL", "INFO"))
 
-# Thresholds (configurable via environment variables)
 TEMP_THRESHOLD_C = float(os.environ.get("TEMP_THRESHOLD_C", "10.0"))
 HUMIDITY_THRESHOLD = float(os.environ.get("HUMIDITY_THRESHOLD", "85.0"))
 SOIL_MOISTURE_THRESHOLD = float(os.environ.get("SOIL_MOISTURE_THRESHOLD", "60.0"))
@@ -19,10 +17,15 @@ SOIL_MOISTURE_THRESHOLD = float(os.environ.get("SOIL_MOISTURE_THRESHOLD", "60.0"
 TABLE_NAME = os.environ["TABLE_NAME"]
 TOPIC_ARN = os.environ["TOPIC_ARN"]
 
-# Initialize AWS clients/resources outside the handler for warm-start reuse
-dynamodb = boto3.resource("dynamodb")
+# Tight timeouts & warm-start client reuse for sub-100ms p95 latency
+BOTO_CFG = Config(
+    connect_timeout=1,
+    read_timeout=2,
+    retries={"max_attempts": 2, "mode": "standard"},
+)
+dynamodb = boto3.resource("dynamodb", config=BOTO_CFG)
 table = dynamodb.Table(TABLE_NAME)
-sns = boto3.client("sns")
+sns = boto3.client("sns", config=BOTO_CFG)
 
 CORS_HEADERS = {
     "Content-Type": "application/json",
@@ -81,22 +84,6 @@ def _parse_and_validate(event: dict) -> dict:
     }
 
 
-def _was_already_heating(device_id: str) -> bool:
-    """Fetch previous state to suppress duplicate SNS alert spam."""
-    try:
-        existing = table.get_item(Key={"device_id": device_id}).get("Item")
-        return bool(existing and existing.get("action") == "HEATERS_ON")
-    except ClientError as exc:
-        logger.warning(
-            json.dumps({
-                "event": "previous_state_read_failed",
-                "device_id": device_id,
-                "error": str(exc),
-            })
-        )
-        return False
-
-
 def lambda_handler(event, context):
     try:
         reading = _parse_and_validate(event)
@@ -117,10 +104,8 @@ def lambda_handler(event, context):
     action = "HEATERS_ON" if frost_risk else "STANDBY"
     now_iso = datetime.now(timezone.utc).isoformat()
 
-    previously_heating = _was_already_heating(device_id)
-    alert_sent = False
-
-    table.put_item(
+    # Single atomic DynamoDB round-trip: write new state AND get previous state
+    put_resp = table.put_item(
         Item={
             "device_id": device_id,
             "temperature_c": Decimal(str(temp_c)),
@@ -129,10 +114,13 @@ def lambda_handler(event, context):
             "frost_risk": frost_risk,
             "action": action,
             "updated_at": now_iso,
-        }
+        },
+        ReturnValues="ALL_OLD",
     )
+    old_item = put_resp.get("Attributes") or {}
+    previously_heating = old_item.get("action") == "HEATERS_ON"
+    alert_sent = False
 
-    # Alert only on state transition (STANDBY -> HEATERS_ON) to avoid alert fatigue
     if frost_risk and not previously_heating:
         sns.publish(
             TopicArn=TOPIC_ARN,
@@ -149,9 +137,6 @@ def lambda_handler(event, context):
         json.dumps({
             "event": "telemetry_processed",
             "device_id": device_id,
-            "temperature_c": temp_c,
-            "humidity": humidity,
-            "soil_moisture": soil_moisture,
             "frost_risk": frost_risk,
             "action": action,
             "alert_sent": alert_sent,

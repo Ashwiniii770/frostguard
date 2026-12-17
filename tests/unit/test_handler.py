@@ -11,7 +11,7 @@ def app_module(monkeypatch):
     monkeypatch.setenv("TOPIC_ARN", "arn:aws:sns:ap-south-1:123456789012:FrostAlertTopic")
 
     mock_table = MagicMock()
-    mock_table.get_item.return_value = {}
+    mock_table.put_item.return_value = {}
     mock_dynamodb = MagicMock()
     mock_dynamodb.Table.return_value = mock_table
     mock_sns = MagicMock()
@@ -71,7 +71,7 @@ def test_frost_event_triggers_heaters_and_sns(app_module):
 
 def test_duplicate_frost_event_suppresses_sns_spam(app_module):
     app, mock_table, mock_sns = app_module
-    mock_table.get_item.return_value = {"Item": {"device_id": "farm-node-01", "action": "HEATERS_ON"}}
+    mock_table.put_item.return_value = {"Attributes": {"device_id": "farm-node-01", "action": "HEATERS_ON"}}
 
     event = make_event({
         "device_id": "farm-node-01",
