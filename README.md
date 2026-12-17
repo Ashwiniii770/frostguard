@@ -41,3 +41,16 @@ Built for **AWS Winter Hacks 2026**, it evaluates real-time environmental teleme
        │ FrostGuardDLQ│  │Lambda Error Alarm  │
        └──────────────┘  └────────────────────┘
      (Failed invocations)
+
+## 🚨 Automated Alerting & Voice Escalation
+
+FrostGuard is designed with a **zero-setup, farmer-first** philosophy—ensuring alerts reach farmers even on basic feature phones without smartphones or internet access.
+
+| Component | Status | Details |
+| :--- | :---: | :--- |
+| **Frost Risk Engine** | 🟢 **Live** | Real-time threshold evaluation (`Temp < 10°C`, `Humidity > 85%`, `Soil Moisture > 60%`) powered by **AWS Lambda** |
+| **State Tracking** | 🟢 **Live** | Atomic telemetry ingestion & state deduplication in **Amazon DynamoDB** |
+| **Instant Alerts** | 🟢 **Live** | Immediate frost notifications delivered via **Amazon SNS** |
+| **Voice Call Escalation** | 🟡 **Simulated in Demo** | **Twilio Voice API** is fully wired into `EvaluateFrostFunction` for automated outbound calls to `+91` SIM numbers |
+
+> **📝 Demo Note:** Due to **Twilio Trial account geo-restrictions** on outbound calls to Indian (`+91`) numbers, the live phone call step is simulated during the hackathon demo. In production, upgrading the Twilio account—or seamlessly swapping in **Amazon Connect** / **Exotel**—enables direct **Telugu & English** voice calls to farmers' mobile phones with **zero architectural changes**.
