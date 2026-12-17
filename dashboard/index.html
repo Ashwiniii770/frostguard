@@ -3,119 +3,363 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FrostGuard — Live Farm Node Dashboard</title>
+  <title>FrostGuard · Smart Farm IoT Command Center</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
+      --bg: #070b14;
+      --card: rgba(15, 23, 42, 0.72);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
       --muted: #94a3b8;
-      --ok: #22c55e;
-      --alert: #ef4444;
       --accent: #38bdf8;
+      --danger: #f43f5e;
+      --safe: #10b981;
+      --amber: #f59e0b;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 2rem; }
-    .container { max-width: 900px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
-    h1 { margin: 0; font-size: 1.75rem; }
-    .badge { padding: 0.4rem 0.9rem; border-radius: 999px; font-weight: 700; font-size: 0.9rem; }
-    .standby { background: rgba(34, 197, 94, 0.2); color: var(--ok); border: 1px solid var(--ok); }
-    .heaters { background: rgba(239, 68, 68, 0.2); color: var(--alert); border: 1px solid var(--alert); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-    .card { background: var(--card); border-radius: 12px; padding: 1.25rem; border: 1px solid #334155; }
-    .label { color: var(--muted); font-size: 0.85rem; margin-bottom: 0.35rem; }
-    .value { font-size: 2rem; font-weight: 700; }
-    .sub { color: var(--muted); font-size: 0.8rem; margin-top: 0.25rem; }
-    .controls { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.12), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.08), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 28px 20px;
+      transition: background 0.5s ease;
+    }
+    body.heating {
+      background:
+        radial-gradient(circle at 15% 20%, rgba(244, 63, 94, 0.18), transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(245, 158, 11, 0.14), transparent 40%),
+        var(--bg);
+    }
+    .container { max-width: 1060px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .brand h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand p { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+    .status-pill {
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      letter-spacing: 0.04em;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.12);
+      color: #6ee7b7;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-pill .dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--safe);
+      box-shadow: 0 0 10px var(--safe);
+    }
+    body.heating .status-pill {
+      border-color: rgba(244, 63, 94, 0.55);
+      background: rgba(244, 63, 94, 0.15);
+      color: #fda4af;
+      animation: pulse 1.8s infinite;
+    }
+    body.heating .status-pill .dot {
+      background: var(--danger);
+      box-shadow: 0 0 12px var(--danger);
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.35); }
+      50% { box-shadow: 0 0 0 10px rgba(244, 63, 94, 0); }
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+    }
+    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .metric-label { color: var(--muted); font-size: 0.82rem; display: flex; justify-content: space-between; }
+    .metric-value { font-size: 2.1rem; font-weight: 800; margin: 10px 0 12px; }
+    .bar-bg {
+      height: 8px;
+      background: rgba(148, 163, 184, 0.15);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 50%;
+      border-radius: 999px;
+      transition: width 0.45s ease, background 0.3s ease;
+      background: var(--accent);
+    }
+    .trigger-note { font-size: 0.76rem; color: var(--muted); margin-top: 8px; }
+    .badge-ok { color: #6ee7b7; }
+    .badge-warn { color: #fda4af; font-weight: 600; }
+    .card h2 { font-size: 0.96rem; margin-bottom: 14px; color: #e2e8f0; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
     button {
-      background: #334155; color: var(--text); border: none; padding: 0.65rem 1.1rem;
-      border-radius: 8px; cursor: pointer; font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.2s ease;
     }
-    button:hover { background: #475569; }
-    button.frost { background: #b91c1c; }
-    button.frost:hover { background: #dc2626; }
-    pre { background: #020617; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; color: #cbd5e1; }
+    button:hover { opacity: 0.92; transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    .btn-frost { background: linear-gradient(135deg, #e11d48, #be123c); border-color: transparent; }
+    .btn-custom { background: linear-gradient(135deg, #0284c7, #0369a1); border-color: transparent; width: 100%; margin-top: 6px; }
+    .slider-group { margin-bottom: 12px; }
+    .slider-group label { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .actuators { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .actuator {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+    .actuator strong { display: block; margin-top: 4px; font-size: 0.95rem; }
+    .alert-chip {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .alert-chip.suppressed {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .alert-chip.sent {
+      background: rgba(244, 63, 94, 0.18);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.4);
+    }
+    pre {
+      background: #04070e;
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      overflow-x: auto;
+      max-height: 150px;
+    }
+    .history { list-style: none; display: flex; flex-direction: column; gap: 8px; max-height: 185px; overflow-y: auto; }
+    .history li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+    }
+    footer {
+      margin-top: 18px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <div>
-        <h1>FrostGuard</h1>
-        <div class="sub">Node: <strong id="nodeId">farm-node-01</strong> · Region: <strong>ap-south-1</strong></div>
+      <div class="brand">
+        <h1>❄️ FrostGuard</h1>
+        <p>Node: <strong>farm-node-01</strong> · Region: <strong>ap-south-1</strong> · AWS Serverless IoT Command Center</p>
       </div>
-      <div id="statusBadge" class="badge standby">STANDBY</div>
+      <div class="status-pill" id="statusPill">
+        <span class="dot"></span>
+        <span id="statusText">STANDBY</span>
+      </div>
     </header>
 
-    <div class="grid">
+    <section class="grid-3">
       <div class="card">
-        <div class="label">Temperature</div>
-        <div class="value" id="tempVal">22.0 °C</div>
-        <div class="sub">Trigger: &lt; 10 °C</div>
+        <div class="metric-label"><span>🌡️ Temperature</span><span id="tempFlag" class="badge-ok">Safe</span></div>
+        <div class="metric-value" id="tempVal">22.0 °C</div>
+        <div class="bar-bg"><div class="bar-fill" id="tempBar" style="width: 65%"></div></div>
+        <div class="trigger-note">Frost trigger threshold: &lt; 10.0 °C</div>
       </div>
       <div class="card">
-        <div class="label">Humidity</div>
-        <div class="value" id="humVal">55.0 %</div>
-        <div class="sub">Trigger: &gt; 85 %</div>
+        <div class="metric-label"><span>💧 Humidity</span><span id="humFlag" class="badge-ok">Safe</span></div>
+        <div class="metric-value" id="humVal">55.0 %</div>
+        <div class="bar-bg"><div class="bar-fill" id="humBar" style="width: 55%"></div></div>
+        <div class="trigger-note">Frost trigger threshold: &gt; 85.0 %</div>
       </div>
       <div class="card">
-        <div class="label">Soil Moisture</div>
-        <div class="value" id="soilVal">40.0 %</div>
-        <div class="sub">Trigger: &gt; 60 %</div>
+        <div class="metric-label"><span>🌱 Soil Moisture</span><span id="soilFlag" class="badge-ok">Safe</span></div>
+        <div class="metric-value" id="soilVal">40.0 %</div>
+        <div class="bar-bg"><div class="bar-fill" id="soilBar" style="width: 40%"></div></div>
+        <div class="trigger-note">Frost trigger threshold: &gt; 60.0 %</div>
       </div>
-    </div>
+    </section>
 
-    <div class="card">
-      <div class="label">Send Live Telemetry to AWS API Gateway</div>
-      <div class="controls">
-        <button onclick="sendTelemetry('normal')">Normal</button>
-        <button class="frost" onclick="sendTelemetry('frost_event')">Frost Event (Trigger Heaters)</button>
-        <button onclick="sendTelemetry('recovery')">Recovery</button>
+    <section class="grid-2">
+      <div class="card">
+        <h2>📡 Live Telemetry Simulator → AWS API Gateway</h2>
+        <div class="btn-row">
+          <button onclick="sendTelemetry(22.0, 55.0, 40.0)">Normal</button>
+          <button class="btn-frost" onclick="sendTelemetry(6.2, 91.0, 72.0)">🔥 Frost Event (Trigger Heaters)</button>
+          <button onclick="sendTelemetry(15.5, 68.0, 52.0)">Recovery</button>
+        </div>
+
+        <div class="slider-group">
+          <label><span>Custom Temperature</span><strong id="sTempOut">6.2 °C</strong></label>
+          <input type="range" id="sTemp" min="0" max="35" step="0.2" value="6.2" oninput="sTempOut.textContent = Number(this.value).toFixed(1) + ' °C'" />
+        </div>
+        <div class="slider-group">
+          <label><span>Custom Humidity</span><strong id="sHumOut">91.0 %</strong></label>
+          <input type="range" id="sHum" min="20" max="100" step="1" value="91" oninput="sHumOut.textContent = Number(this.value).toFixed(1) + ' %'" />
+        </div>
+        <div class="slider-group">
+          <label><span>Custom Soil Moisture</span><strong id="sSoilOut">72.0 %</strong></label>
+          <input type="range" id="sSoil" min="10" max="100" step="1" value="72" oninput="sSoilOut.textContent = Number(this.value).toFixed(1) + ' %'" />
+        </div>
+        <button class="btn-custom" onclick="sendTelemetry(Number(sTemp.value), Number(sHum.value), Number(sSoil.value))">Send Custom Reading</button>
+
+        <div style="margin-top: 14px;">
+          <span class="alert-chip" id="alertChip">Ready · Click any button to hit AWS</span>
+          <pre id="jsonOut">{ "status": "Waiting for telemetry..." }</pre>
+        </div>
       </div>
-      <p class="sub" id="lastUpdated">Last updated: —</p>
-      <pre id="responseLog">Click a button above to send telemetry to your live FrostGuard endpoint.</pre>
-    </div>
+
+      <div class="card">
+        <h2>⚙️ Solar Actuators &amp; Event Log</h2>
+        <div class="actuators">
+          <div class="actuator">Soil Warmth Wire<strong id="wireState">OFF (Standby)</strong></div>
+          <div class="actuator">12V Warm Air Fan<strong id="fanState">OFF (Standby)</strong></div>
+        </div>
+        <h2 style="margin-top: 6px;">Recent AWS API Calls</h2>
+        <ul class="history" id="historyList">
+          <li style="color: var(--muted)">No events sent yet in this session.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      FrostGuard · API Gateway · Lambda (Python 3.11) · DynamoDB (atomic ALL_OLD) · SNS · SQS DLQ · CloudWatch Alarm
+    </footer>
   </div>
 
   <script>
     const API_URL = "https://k22vtlcul9.execute-api.ap-south-1.amazonaws.com/Prod/telemetry/";
+    const historyList = document.getElementById("historyList");
+    let hasEvents = false;
 
-    const PRESETS = {
-      normal:      { device_id: "farm-node-01", temperature_c: 22.0, humidity: 55.0, soil_moisture: 40.0 },
-      frost_event: { device_id: "farm-node-01", temperature_c: 6.2,  humidity: 91.0, soil_moisture: 72.0 },
-      recovery:    { device_id: "farm-node-01", temperature_c: 16.5, humidity: 68.0, soil_moisture: 52.0 }
-    };
+    function updateMetrics(t, h, s, isHeating) {
+      document.body.classList.toggle("heating", isHeating);
+      document.getElementById("statusText").textContent = isHeating ? "HEATERS_ON" : "STANDBY";
+      document.getElementById("wireState").textContent = isHeating ? "ON (Active)" : "OFF (Standby)";
+      document.getElementById("fanState").textContent = isHeating ? "ON (Active)" : "OFF (Standby)";
 
-    function updateUI(payload, apiData) {
-      document.getElementById("tempVal").textContent = `${payload.temperature_c.toFixed(1)} °C`;
-      document.getElementById("humVal").textContent = `${payload.humidity.toFixed(1)} %`;
-      document.getElementById("soilVal").textContent = `${payload.soil_moisture.toFixed(1)} %`;
+      document.getElementById("tempVal").textContent = `${t.toFixed(1)} °C`;
+      document.getElementById("humVal").textContent = `${h.toFixed(1)} %`;
+      document.getElementById("soilVal").textContent = `${s.toFixed(1)} %`;
 
-      const badge = document.getElementById("statusBadge");
-      const isFrost = apiData ? apiData.frost_risk : (payload.temperature_c < 10 && payload.humidity > 85 && payload.soil_moisture > 60);
-      badge.textContent = isFrost ? "HEATERS_ON" : "STANDBY";
-      badge.className = isFrost ? "badge heaters" : "badge standby";
+      const tempPct = Math.min(100, Math.max(5, ((t + 5) / 40) * 100));
+      document.getElementById("tempBar").style.width = `${tempPct}%`;
+      document.getElementById("humBar").style.width = `${h}%`;
+      document.getElementById("soilBar").style.width = `${s}%`;
 
-      document.getElementById("lastUpdated").textContent = `Last updated: ${apiData ? apiData.timestamp : new Date().toISOString()}`;
+      const tRisk = t < 10.0, hRisk = h > 85.0, sRisk = s > 60.0;
+      document.getElementById("tempBar").style.background = tRisk ? "#f43f5e" : "#38bdf8";
+      document.getElementById("humBar").style.background = hRisk ? "#f43f5e" : "#38bdf8";
+      document.getElementById("soilBar").style.background = sRisk ? "#f43f5e" : "#10b981";
+
+      document.getElementById("tempFlag").textContent = tRisk ? "LOW RISK" : "Safe";
+      document.getElementById("tempFlag").className = tRisk ? "badge-warn" : "badge-ok";
+      document.getElementById("humFlag").textContent = hRisk ? "HIGH RISK" : "Safe";
+      document.getElementById("humFlag").className = hRisk ? "badge-warn" : "badge-ok";
+      document.getElementById("soilFlag").textContent = sRisk ? "WET RISK" : "Safe";
+      document.getElementById("soilFlag").className = sRisk ? "badge-warn" : "badge-ok";
     }
 
-    async function sendTelemetry(mode) {
-      const payload = PRESETS[mode];
-      const log = document.getElementById("responseLog");
-      log.textContent = `Sending ${mode} telemetry...`;
+    async function sendTelemetry(temp, hum, soil) {
+      const chip = document.getElementById("alertChip");
+      chip.className = "alert-chip";
+      chip.textContent = "Sending to AWS API Gateway...";
+
+      const payload = {
+        device_id: "farm-node-01",
+        temperature_c: temp,
+        humidity: hum,
+        soil_moisture: soil
+      };
+
+      const start = performance.now();
       try {
         const res = await fetch(API_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
+        const latency = Math.round(performance.now() - start);
         const data = await res.json();
-        updateUI(payload, data);
-        log.textContent = JSON.stringify(data, null, 2);
+
+        document.getElementById("jsonOut").textContent = JSON.stringify(data, null, 2);
+        const isHeating = data.action === "HEATERS_ON";
+        updateMetrics(temp, hum, soil, isHeating);
+
+        if (isHeating && data.alert_sent) {
+          chip.className = "alert-chip sent";
+          chip.textContent = `SNS Email Alert SENT · ${latency} ms`;
+        } else if (isHeating && !data.alert_sent) {
+          chip.className = "alert-chip suppressed";
+          chip.textContent = `Duplicate Alert SUPPRESSED (No Spam) · ${latency} ms`;
+        } else {
+          chip.className = "alert-chip";
+          chip.textContent = `System STANDBY · ${latency} ms`;
+        }
+
+        if (!hasEvents) { historyList.innerHTML = ""; hasEvents = true; }
+        const li = document.createElement("li");
+        li.innerHTML = `<span>${temp.toFixed(1)}°C / ${hum.toFixed(0)}% / ${soil.toFixed(0)}% → <strong>${data.action}</strong></span><span>${data.alert_sent ? "📧 Sent" : "·"} ${latency}ms</span>`;
+        historyList.prepend(li);
+        while (historyList.children.length > 6) historyList.removeChild(historyList.lastChild);
       } catch (err) {
-        updateUI(payload, null);
-        log.textContent = `CORS or network note: ${err.message}\n(Local preview updated. We can enable CORS on API Gateway next if you want direct browser POSTs.)`;
+        chip.className = "alert-chip sent";
+        chip.textContent = "Request failed — check network or API Gateway";
+        document.getElementById("jsonOut").textContent = String(err);
       }
     }
   </script>
