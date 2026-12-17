@@ -1,0 +1,55 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: FrostGuard - Solar-powered Rabi crop frost-protection telemetry & alerts
+
+Globals:
+  Function:
+    Timeout: 10
+    Runtime: python3.12
+
+Resources:
+  FrostGuardState:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: FrostGuardState
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: device_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: device_id
+          KeyType: HASH
+
+  FrostAlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: FrostAlertTopic
+
+  EvaluateFrostFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: hello_world/
+      Handler: app.lambda_handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref FrostGuardState
+          TOPIC_ARN: !Ref FrostAlertTopic
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FrostGuardState
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt FrostAlertTopic.TopicName
+      Events:
+        TelemetryApi:
+          Type: Api
+          Properties:
+            Path: /telemetry
+            Method: post
+
+Outputs:
+  TelemetryApiUrl:
+    Description: "POST endpoint for ESP32 / farm_sim.py telemetry"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/telemetry/"
+  FrostAlertTopicArn:
+    Description: "SNS Topic ARN for frost alerts"
+    Value: !Ref FrostAlertTopic
