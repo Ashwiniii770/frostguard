@@ -30,11 +30,20 @@ Resources:
     Properties:
       TopicName: FrostAlertTopic
 
+  FrostGuardDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: FrostGuardDLQ
+      MessageRetentionPeriod: 1209600
+
   EvaluateFrostFunction:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: hello_world/
       Handler: app.lambda_handler
+      DeadLetterQueue:
+        Type: SQS
+        TargetArn: !GetAtt FrostGuardDLQ.Arn
       Environment:
         Variables:
           TABLE_NAME: !Ref FrostGuardState
@@ -44,12 +53,32 @@ Resources:
             TableName: !Ref FrostGuardState
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt FrostAlertTopic.TopicName
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt FrostGuardDLQ.QueueName
       Events:
         TelemetryApi:
           Type: Api
           Properties:
             Path: /telemetry
             Method: post
+
+  EvaluateFrostErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: FrostGuard-Lambda-Errors
+      AlarmDescription: Triggers if EvaluateFrostFunction throws any errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref EvaluateFrostFunction
+      AlarmActions:
+        - !Ref FrostAlertTopic
 
 Outputs:
   TelemetryApiUrl:
@@ -58,3 +87,6 @@ Outputs:
   FrostAlertTopicArn:
     Description: "SNS Topic ARN for frost alerts"
     Value: !Ref FrostAlertTopic
+  FrostGuardDLQUrl:
+    Description: "SQS Dead-Letter Queue URL for failed Lambda invocations"
+    Value: !Ref FrostGuardDLQ
