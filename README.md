@@ -12,7 +12,7 @@ Built for **AWS Winter Hacks 2026**, it evaluates real-time environmental teleme
 
 ---
 
-## 🏗️ Architecture (`ap-south-1`, deployed via AWS SAM)
+## 🏗️ Architecture (`a`ap-south-1``, deployed via AWS SAM)
 
 ```text
 [ESP32 / farm_sim.py / Browser Dashboard]
@@ -71,7 +71,7 @@ Frost events usually strike between **1:00 AM and 4:00 AM**—when phones are on
 
 ## 🖥️ Live Dashboard Preview
 
-> Real-time telemetry powered by **AWS API Gateway, Lambda, DynamoDB & SNS** (p-south-1), featuring **Telugu/English voice alerts**, **Tomorrow Frost Prediction**, and a **3-tier Escalation Watchdog**.
+> Real-time telemetry powered by **AWS API Gateway, Lambda, DynamoDB & SNS** (`ap-south-1`), featuring **Telugu/English voice alerts**, **Tomorrow Frost Prediction**, and a **3-tier Escalation Watchdog**.
 
 | 🟢 Normal / STANDBY Mode | 🔴 Frost Detected — HEATERS_ON Mode |
 | :---: | :---: |
@@ -79,6 +79,7 @@ Frost events usually strike between **1:00 AM and 4:00 AM**—when phones are on
 | *Solar Battery at 85% • Frost Risk Core Safe • Standby Telemetry* | *Red Alert Banner • Escalation Watchdog Active • Heaters ON* |
 | ![FrostGuard Standby Logs](docs/standby-logs.png) | ![FrostGuard Danger Logs](docs/danger-logs.png) |
 | *Live AWS Event Log with Suppressed deduplication & temp trend* | *EvaluateFrostFunction decision matrix & SNS alert dispatch* | 
+
 
 
 
