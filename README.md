@@ -78,6 +78,6 @@ Frost events usually strike between **1:00 AM and 4:00 AM**—when phones are on
 | ![FrostGuard Standby](docs/standby-top.png) | ![FrostGuard Danger Mode](docs/danger-top.png) |
 | *Solar Battery at 85% • Frost Risk Core Safe • Standby Telemetry* | *Red Alert Banner • Escalation Watchdog Active • Heaters ON* |
 | ![FrostGuard Standby Logs](docs/standby-logs.png) | ![FrostGuard Danger Logs](docs/danger-logs.png) |
-| *Live AWS Event Log with Suppressed deduplication & temp trend* | *EvaluateFrostFunction decision matrix & SNS alert dispatch* |
+| *Live AWS Event Log with Suppressed deduplication & temp trend* | *EvaluateFrostFunction decision matrix & SNS alert dispatch* | 
 
 
