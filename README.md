@@ -54,3 +54,15 @@ FrostGuard is designed with a **zero-setup, farmer-first** philosophy—ensuring
 | **Voice Call Escalation** | 🟡 **Simulated in Demo** | **Twilio Voice API** is fully wired into `EvaluateFrostFunction` for automated outbound calls to `+91` SIM numbers |
 
 > **📝 Demo Note:** Due to **Twilio Trial account geo-restrictions** on outbound calls to Indian (`+91`) numbers, the live phone call step is simulated during the hackathon demo. In production, upgrading the Twilio account—or seamlessly swapping in **Amazon Connect** / **Exotel**—enables direct **Telugu & English** voice calls to farmers' mobile phones with **zero architectural changes**.
+
+### 🛡️ Fail-Safe Escalation Ladder (Community Safety Net)
+
+Frost events usually strike between **1:00 AM and 4:00 AM**—when phones are on silent, batteries may be low, or farmers are asleep. To ensure no crop is left unprotected due to a missed notification, FrostGuard uses a **3-tier automatic escalation system**:
+
+| Tier | Trigger Window | Channel | Action & Purpose |
+| :--- | :---: | :--- | :--- |
+| **Level 1** | **0 min** (Immediate) | 📱 **SNS / WhatsApp + Local Siren** | Instant frost alert dispatched with current temp, humidity & heater status while triggering the on-field buzzer/heater |
+| **Level 2** | **+2 min** (No Ack) | 📞 **Automated Voice Call** | Outbound **Telugu & English** voice call to the farmer's primary SIM (works on basic feature phones) |
+| **Level 3** | **+5 min** (No Response) | 📍 **GPS Community Alert** | Automatic **Amazon SNS** alert sent to the nearest **Rythu Vedika / Rice Mill / Local Agri-Coordinator** with exact **GPS farm coordinates**, live temperature, and heater status so a neighbor or volunteer can step in |
+
+> **💡 Why this matters:** Instead of relying on a single notification, FrostGuard turns frost protection into a **zero-failure, village-scale safety net**—bridging IoT automation with local community response.
