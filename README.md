@@ -1,4 +1,4 @@
-@'
+﻿@'
 # ❄️ FrostGuard — Serverless IoT Frost-Protection & Alerting System
 
 ![AWS](https://img.shields.io/badge/AWS-ap--south--1-FF9900?style=flat-square&logo=amazonaws)
@@ -66,3 +66,18 @@ Frost events usually strike between **1:00 AM and 4:00 AM**—when phones are on
 | **Level 3** | **+5 min** (No Response) | 📍 **GPS Community Alert** | Automatic **Amazon SNS** alert sent to the nearest **Rythu Vedika / Rice Mill / Local Agri-Coordinator** with exact **GPS farm coordinates**, live temperature, and heater status so a neighbor or volunteer can step in |
 
 > **💡 Why this matters:** Instead of relying on a single notification, FrostGuard turns frost protection into a **zero-failure, village-scale safety net**—bridging IoT automation with local community response.
+
+---
+
+## 🖥️ Live Dashboard Preview
+
+> Real-time telemetry powered by **AWS API Gateway, Lambda, DynamoDB & SNS** (p-south-1), featuring **Telugu/English voice alerts**, **Tomorrow Frost Prediction**, and a **3-tier Escalation Watchdog**.
+
+| 🟢 Normal / STANDBY Mode | 🔴 Frost Detected — HEATERS_ON Mode |
+| :---: | :---: |
+| ![FrostGuard Standby](docs/standby-top.png) | ![FrostGuard Danger Mode](docs/danger-top.png) |
+| *Solar Battery at 85% • Frost Risk Core Safe • Standby Telemetry* | *Red Alert Banner • Escalation Watchdog Active • Heaters ON* |
+| ![FrostGuard Standby Logs](docs/standby-logs.png) | ![FrostGuard Danger Logs](docs/danger-logs.png) |
+| *Live AWS Event Log with Suppressed deduplication & temp trend* | *EvaluateFrostFunction decision matrix & SNS alert dispatch* |
+
+
