@@ -1,0 +1,123 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FrostGuard — Live Farm Node Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --ok: #22c55e;
+      --alert: #ef4444;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 2rem; }
+    .container { max-width: 900px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
+    h1 { margin: 0; font-size: 1.75rem; }
+    .badge { padding: 0.4rem 0.9rem; border-radius: 999px; font-weight: 700; font-size: 0.9rem; }
+    .standby { background: rgba(34, 197, 94, 0.2); color: var(--ok); border: 1px solid var(--ok); }
+    .heaters { background: rgba(239, 68, 68, 0.2); color: var(--alert); border: 1px solid var(--alert); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .card { background: var(--card); border-radius: 12px; padding: 1.25rem; border: 1px solid #334155; }
+    .label { color: var(--muted); font-size: 0.85rem; margin-bottom: 0.35rem; }
+    .value { font-size: 2rem; font-weight: 700; }
+    .sub { color: var(--muted); font-size: 0.8rem; margin-top: 0.25rem; }
+    .controls { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    button {
+      background: #334155; color: var(--text); border: none; padding: 0.65rem 1.1rem;
+      border-radius: 8px; cursor: pointer; font-weight: 600;
+    }
+    button:hover { background: #475569; }
+    button.frost { background: #b91c1c; }
+    button.frost:hover { background: #dc2626; }
+    pre { background: #020617; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>FrostGuard</h1>
+        <div class="sub">Node: <strong id="nodeId">farm-node-01</strong> · Region: <strong>ap-south-1</strong></div>
+      </div>
+      <div id="statusBadge" class="badge standby">STANDBY</div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <div class="label">Temperature</div>
+        <div class="value" id="tempVal">22.0 °C</div>
+        <div class="sub">Trigger: &lt; 10 °C</div>
+      </div>
+      <div class="card">
+        <div class="label">Humidity</div>
+        <div class="value" id="humVal">55.0 %</div>
+        <div class="sub">Trigger: &gt; 85 %</div>
+      </div>
+      <div class="card">
+        <div class="label">Soil Moisture</div>
+        <div class="value" id="soilVal">40.0 %</div>
+        <div class="sub">Trigger: &gt; 60 %</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">Send Live Telemetry to AWS API Gateway</div>
+      <div class="controls">
+        <button onclick="sendTelemetry('normal')">Normal</button>
+        <button class="frost" onclick="sendTelemetry('frost_event')">Frost Event (Trigger Heaters)</button>
+        <button onclick="sendTelemetry('recovery')">Recovery</button>
+      </div>
+      <p class="sub" id="lastUpdated">Last updated: —</p>
+      <pre id="responseLog">Click a button above to send telemetry to your live FrostGuard endpoint.</pre>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://k22vtlcul9.execute-api.ap-south-1.amazonaws.com/Prod/telemetry/";
+
+    const PRESETS = {
+      normal:      { device_id: "farm-node-01", temperature_c: 22.0, humidity: 55.0, soil_moisture: 40.0 },
+      frost_event: { device_id: "farm-node-01", temperature_c: 6.2,  humidity: 91.0, soil_moisture: 72.0 },
+      recovery:    { device_id: "farm-node-01", temperature_c: 16.5, humidity: 68.0, soil_moisture: 52.0 }
+    };
+
+    function updateUI(payload, apiData) {
+      document.getElementById("tempVal").textContent = `${payload.temperature_c.toFixed(1)} °C`;
+      document.getElementById("humVal").textContent = `${payload.humidity.toFixed(1)} %`;
+      document.getElementById("soilVal").textContent = `${payload.soil_moisture.toFixed(1)} %`;
+
+      const badge = document.getElementById("statusBadge");
+      const isFrost = apiData ? apiData.frost_risk : (payload.temperature_c < 10 && payload.humidity > 85 && payload.soil_moisture > 60);
+      badge.textContent = isFrost ? "HEATERS_ON" : "STANDBY";
+      badge.className = isFrost ? "badge heaters" : "badge standby";
+
+      document.getElementById("lastUpdated").textContent = `Last updated: ${apiData ? apiData.timestamp : new Date().toISOString()}`;
+    }
+
+    async function sendTelemetry(mode) {
+      const payload = PRESETS[mode];
+      const log = document.getElementById("responseLog");
+      log.textContent = `Sending ${mode} telemetry...`;
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        updateUI(payload, data);
+        log.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        updateUI(payload, null);
+        log.textContent = `CORS or network note: ${err.message}\n(Local preview updated. We can enable CORS on API Gateway next if you want direct browser POSTs.)`;
+      }
+    }
+  </script>
+</body>
+</html>
