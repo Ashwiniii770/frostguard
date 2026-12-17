@@ -1,72 +1,104 @@
-import json
+﻿import json
+import os
+import importlib
+from unittest.mock import MagicMock, patch
 
 import pytest
 
-from hello_world import app
+
+@pytest.fixture
+def app_module(monkeypatch):
+    monkeypatch.setenv("TABLE_NAME", "FrostGuardState")
+    monkeypatch.setenv("TOPIC_ARN", "arn:aws:sns:ap-south-1:123456789012:FrostAlertTopic")
+
+    mock_table = MagicMock()
+    mock_dynamodb = MagicMock()
+    mock_dynamodb.Table.return_value = mock_table
+    mock_sns = MagicMock()
+
+    with patch("boto3.resource", return_value=mock_dynamodb), patch(
+        "boto3.client", return_value=mock_sns
+    ):
+        import hello_world.app as app
+
+        app = importlib.reload(app)
+        yield app, mock_table, mock_sns
 
 
-@pytest.fixture()
-def apigw_event():
-    """ Generates API GW Event"""
-
-    return {
-        "body": '{ "test": "body"}',
-        "resource": "/{proxy+}",
-        "requestContext": {
-            "resourceId": "123456",
-            "apiId": "1234567890",
-            "resourcePath": "/{proxy+}",
-            "httpMethod": "POST",
-            "requestId": "c6af9ac6-7b61-11e6-9a41-93e8deadbeef",
-            "accountId": "123456789012",
-            "identity": {
-                "apiKey": "",
-                "userArn": "",
-                "cognitoAuthenticationType": "",
-                "caller": "",
-                "userAgent": "Custom User Agent String",
-                "user": "",
-                "cognitoIdentityPoolId": "",
-                "cognitoIdentityId": "",
-                "cognitoAuthenticationProvider": "",
-                "sourceIp": "127.0.0.1",
-                "accountId": "",
-            },
-            "stage": "prod",
-        },
-        "queryStringParameters": {"foo": "bar"},
-        "headers": {
-            "Via": "1.1 08f323deadbeefa7af34d5feb414ce27.cloudfront.net (CloudFront)",
-            "Accept-Language": "en-US,en;q=0.8",
-            "CloudFront-Is-Desktop-Viewer": "true",
-            "CloudFront-Is-SmartTV-Viewer": "false",
-            "CloudFront-Is-Mobile-Viewer": "false",
-            "X-Forwarded-For": "127.0.0.1, 127.0.0.2",
-            "CloudFront-Viewer-Country": "US",
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-            "Upgrade-Insecure-Requests": "1",
-            "X-Forwarded-Port": "443",
-            "Host": "1234567890.execute-api.us-east-1.amazonaws.com",
-            "X-Forwarded-Proto": "https",
-            "X-Amz-Cf-Id": "aaaaaaaaaae3VYQb9jd-nvCd-de396Uhbp027Y2JvkCPNLmGJHqlaA==",
-            "CloudFront-Is-Tablet-Viewer": "false",
-            "Cache-Control": "max-age=0",
-            "User-Agent": "Custom User Agent String",
-            "CloudFront-Forwarded-Proto": "https",
-            "Accept-Encoding": "gzip, deflate, sdch",
-        },
-        "pathParameters": {"proxy": "/examplepath"},
-        "httpMethod": "POST",
-        "stageVariables": {"baz": "qux"},
-        "path": "/examplepath",
-    }
+def make_event(payload):
+    return {"body": json.dumps(payload)}
 
 
-def test_lambda_handler(apigw_event):
+def test_normal_mode_standby_no_alert(app_module):
+    app, mock_table, mock_sns = app_module
+    event = make_event({
+        "device_id": "farm-node-01",
+        "temperature_c": 22.0,
+        "humidity": 55.0,
+        "soil_moisture": 40.0,
+    })
 
-    ret = app.lambda_handler(apigw_event, "")
-    data = json.loads(ret["body"])
+    response = app.lambda_handler(event, None)
+    body = json.loads(response["body"])
 
-    assert ret["statusCode"] == 200
-    assert "message" in ret["body"]
-    assert data["message"] == "hello world"
+    assert response["statusCode"] == 200
+    assert body["frost_risk"] is False
+    assert body["action"] == "STANDBY"
+    mock_table.put_item.assert_called_once()
+    mock_sns.publish.assert_not_called()
+
+
+def test_frost_event_triggers_heaters_and_sns(app_module):
+    app, mock_table, mock_sns = app_module
+    event = make_event({
+        "device_id": "farm-node-01",
+        "temperature_c": 6.2,
+        "humidity": 91.0,
+        "soil_moisture": 72.0,
+    })
+
+    response = app.lambda_handler(event, None)
+    body = json.loads(response["body"])
+
+    assert response["statusCode"] == 200
+    assert body["frost_risk"] is True
+    assert body["action"] == "HEATERS_ON"
+    mock_table.put_item.assert_called_once()
+    mock_sns.publish.assert_called_once()
+
+
+def test_boundary_values_stay_standby(app_module):
+    app, mock_table, mock_sns = app_module
+    # Strict inequalities: temp < 10.0, humidity > 85.0, soil_moisture > 60.0
+    event = make_event({
+        "device_id": "farm-node-01",
+        "temperature_c": 10.0,
+        "humidity": 85.0,
+        "soil_moisture": 60.0,
+    })
+
+    response = app.lambda_handler(event, None)
+    body = json.loads(response["body"])
+
+    assert response["statusCode"] == 200
+    assert body["frost_risk"] is False
+    assert body["action"] == "STANDBY"
+    mock_sns.publish.assert_not_called()
+
+
+def test_cold_temp_low_humidity_stays_standby(app_module):
+    app, mock_table, mock_sns = app_module
+    event = make_event({
+        "device_id": "farm-node-01",
+        "temperature_c": 5.0,
+        "humidity": 60.0,
+        "soil_moisture": 75.0,
+    })
+
+    response = app.lambda_handler(event, None)
+    body = json.loads(response["body"])
+
+    assert response["statusCode"] == 200
+    assert body["frost_risk"] is False
+    assert body["action"] == "STANDBY"
+    mock_sns.publish.assert_not_called()
