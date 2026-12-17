@@ -3,365 +3,927 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FrostGuard · Smart Farm IoT Command Center</title>
+  <title>FrostGuard · AWS Mission Control</title>
   <style>
     :root {
-      --bg: #070b14;
-      --card: rgba(15, 23, 42, 0.72);
-      --border: rgba(148, 163, 184, 0.16);
-      --text: #f1f5f9;
+      --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #38bdf8;
-      --danger: #f43f5e;
-      --safe: #10b981;
-      --amber: #f59e0b;
+      --cyan: #38bdf8;
+      --purple: #a855f7;
+      --green: #10b981;
+      --orange: #f59e0b;
+      --red: #f43f5e;
+      --glass: rgba(12, 18, 34, 0.72);
+      --border: rgba(148, 163, 184, 0.2);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background:
-        radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.12), transparent 40%),
-        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.08), transparent 40%),
-        var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 28px 20px;
-      transition: background 0.5s ease;
-    }
-    body.heating {
+      overflow-x: hidden;
       background:
-        radial-gradient(circle at 15% 20%, rgba(244, 63, 94, 0.18), transparent 45%),
-        radial-gradient(circle at 85% 80%, rgba(245, 158, 11, 0.14), transparent 40%),
-        var(--bg);
+        radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.18), transparent 42%),
+        radial-gradient(circle at 82% 18%, rgba(168, 85, 247, 0.2), transparent 40%),
+        radial-gradient(circle at 50% 85%, rgba(16, 185, 129, 0.12), transparent 45%),
+        linear-gradient(160deg, #050a1a 0%, #09061a 55%, #030408 100%);
+      padding: 16px 14px 36px;
     }
-    .container { max-width: 1060px; margin: 0 auto; }
+
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    /* Non-overlapping Danger Banner */
+    .danger-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #be123c, #f43f5e, #be123c);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      font-size: 0.84rem;
+      box-shadow: 0 8px 28px rgba(244, 63, 94, 0.45);
+    }
+    .danger-banner.show { display: flex; }
+
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    }
+
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 16px;
-      margin-bottom: 24px;
+      gap: 12px;
     }
-    .brand h1 {
-      font-size: 1.75rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      display: flex;
-      align-items: center;
-      gap: 10px;
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 900;
+      background: linear-gradient(90deg, #e0f2fe, #38bdf8, #c084fc);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
-    .brand p { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
-    .status-pill {
-      padding: 8px 18px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 0.88rem;
-      letter-spacing: 0.04em;
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      background: rgba(16, 185, 129, 0.12);
-      color: #6ee7b7;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .status-pill .dot {
-      width: 9px; height: 9px; border-radius: 50%;
-      background: var(--safe);
-      box-shadow: 0 0 10px var(--safe);
-    }
-    body.heating .status-pill {
-      border-color: rgba(244, 63, 94, 0.55);
-      background: rgba(244, 63, 94, 0.15);
-      color: #fda4af;
-      animation: pulse 1.8s infinite;
-    }
-    body.heating .status-pill .dot {
-      background: var(--danger);
-      box-shadow: 0 0 12px var(--danger);
-    }
-    @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.35); }
-      50% { box-shadow: 0 0 0 10px rgba(244, 63, 94, 0); }
-    }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 16px;
-      margin-bottom: 18px;
-    }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 16px;
-    }
-    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
-    .card {
-      background: var(--card);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-    }
-    .metric-label { color: var(--muted); font-size: 0.82rem; display: flex; justify-content: space-between; }
-    .metric-value { font-size: 2.1rem; font-weight: 800; margin: 10px 0 12px; }
-    .bar-bg {
-      height: 8px;
-      background: rgba(148, 163, 184, 0.15);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .bar-fill {
-      height: 100%;
-      width: 50%;
-      border-radius: 999px;
-      transition: width 0.45s ease, background 0.3s ease;
-      background: var(--accent);
-    }
-    .trigger-note { font-size: 0.76rem; color: var(--muted); margin-top: 8px; }
-    .badge-ok { color: #6ee7b7; }
-    .badge-warn { color: #fda4af; font-weight: 600; }
-    .card h2 { font-size: 0.96rem; margin-bottom: 14px; color: #e2e8f0; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
-    button {
+    header p { font-size: 0.78rem; color: var(--muted); }
+    .sim-bar { display: flex; gap: 7px; flex-wrap: wrap; }
+    .btn {
+      padding: 8px 12px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: rgba(30, 41, 59, 0.9);
-      color: var(--text);
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-weight: 600;
-      font-size: 0.86rem;
-      cursor: pointer;
-      transition: transform 0.12s ease, opacity 0.15s ease, background 0.2s ease;
-    }
-    button:hover { opacity: 0.92; transform: translateY(-1px); }
-    button:active { transform: translateY(0); }
-    .btn-frost { background: linear-gradient(135deg, #e11d48, #be123c); border-color: transparent; }
-    .btn-custom { background: linear-gradient(135deg, #0284c7, #0369a1); border-color: transparent; width: 100%; margin-top: 6px; }
-    .slider-group { margin-bottom: 12px; }
-    .slider-group label { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    .actuators { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-    .actuator {
-      padding: 12px;
-      border-radius: 12px;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid var(--border);
-      font-size: 0.82rem;
-    }
-    .actuator strong { display: block; margin-top: 4px; font-size: 0.95rem; }
-    .alert-chip {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
+      color: #fff;
+      font-weight: 700;
       font-size: 0.75rem;
-      font-weight: 600;
-      margin-bottom: 10px;
-      background: rgba(56, 189, 248, 0.14);
-      color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      cursor: pointer;
     }
-    .alert-chip.suppressed {
-      background: rgba(245, 158, 11, 0.15);
-      color: #fcd34d;
-      border-color: rgba(245, 158, 11, 0.35);
+    .btn:hover { opacity: 0.9; }
+    .btn-sim { background: linear-gradient(135deg, #0284c7, #6d28d9); border: none; }
+    .btn-ok { background: linear-gradient(135deg, #059669, #10b981); border: none; }
+    .btn-danger {
+      background: linear-gradient(135deg, #e11d48, #be123c);
+      border: none;
+      box-shadow: 0 0 16px rgba(244, 63, 94, 0.4);
     }
-    .alert-chip.sent {
-      background: rgba(244, 63, 94, 0.18);
-      color: #fda4af;
-      border-color: rgba(244, 63, 94, 0.4);
+
+    /* Live Stats Strip */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
     }
-    pre {
-      background: #04070e;
-      border: 1px solid rgba(148, 163, 184, 0.12);
-      border-radius: 10px;
-      padding: 12px;
-      font-size: 0.8rem;
-      color: #cbd5e1;
-      overflow-x: auto;
-      max-height: 150px;
-    }
-    .history { list-style: none; display: flex; flex-direction: column; gap: 8px; max-height: 185px; overflow-y: auto; }
-    .history li {
+    @media (max-width: 700px) { .stats-strip { grid-template-columns: repeat(2, 1fr); } }
+    .stat-box {
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--border);
       display: flex;
-      justify-content: space-between;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .stat-box span { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-box strong { font-size: 1rem; font-weight: 800; color: var(--cyan); }
+
+    /* Solar + Battery Strip */
+    .solar-card {
+      display: flex;
       align-items: center;
-      font-size: 0.78rem;
-      padding: 8px 10px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 18px;
+      border-color: rgba(245, 158, 11, 0.35);
+      background: linear-gradient(90deg, rgba(15, 23, 42, 0.85), rgba(30, 27, 15, 0.72));
+    }
+    .solar-left { display: flex; align-items: center; gap: 12px; }
+    .solar-icon { font-size: 1.7rem; }
+    .solar-left h4 { font-size: 0.88rem; color: #fcd34d; }
+    .solar-left span { font-size: 0.74rem; color: var(--muted); }
+    .solar-bar-wrap { flex: 1; min-width: 180px; max-width: 340px; }
+    .solar-bar-bg {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+    .solar-bar-fill {
+      height: 100%;
+      width: 85%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b, #10b981);
+      transition: width 0.4s ease;
+    }
+    .solar-meta { font-size: 0.8rem; font-weight: 700; color: var(--green); }
+
+    /* Escalation Watchdog Card */
+    .watchdog-card {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 18px;
+      border-color: rgba(244, 63, 94, 0.55);
+      background: rgba(69, 10, 24, 0.65);
+    }
+    .watchdog-card.show { display: flex; }
+    .watchdog-card.escalated {
+      border-color: #fb7185;
+      background: rgba(136, 19, 55, 0.85);
+    }
+    .wd-left h4 { font-size: 0.88rem; color: #fecdd3; }
+    .wd-left span { font-size: 0.74rem; color: #fda4af; }
+    .wd-right { display: flex; align-items: center; gap: 10px; }
+    .wd-timer { font-size: 1.15rem; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+
+    .mission-grid { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 14px; }
+    @media (max-width: 900px) { .mission-grid { grid-template-columns: 1fr; } }
+
+    .core-card { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .core-wrap { position: relative; width: 215px; height: 215px; }
+    .core-wrap.shake { animation: shake 0.45s infinite; }
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-4px, 2px); }
+      50% { transform: translate(4px, -2px); }
+      75% { transform: translate(-3px, -2px); }
+    }
+    .needle { transform-origin: 107.5px 107.5px; transition: transform 0.55s ease; }
+    .stamp {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(2) rotate(-14deg);
+      padding: 6px 14px;
+      border: 3px solid var(--red);
       border-radius: 8px;
+      color: var(--red);
+      font-weight: 900;
+      font-size: 1.3rem;
+      background: rgba(15, 5, 10, 0.9);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.25s ease, opacity 0.2s ease;
+    }
+    .stamp.show { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-10deg); }
+    .core-state { margin-top: 6px; font-weight: 800; font-size: 0.9rem; letter-spacing: 0.05em; }
+    .needle-legend { display: flex; gap: 10px; font-size: 0.72rem; margin-top: 5px; }
+
+    .orbs-col { display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+    .orb {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 13px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .orb.danger {
+      border-color: rgba(244, 63, 94, 0.85);
+      box-shadow: 0 0 20px rgba(244, 63, 94, 0.42);
+    }
+    .orb-circle {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.86rem;
+      background: radial-gradient(circle at 30% 30%, rgba(56, 189, 248, 0.35), rgba(15, 23, 42, 0.9));
+      border: 2px solid var(--cyan);
+    }
+    .orb.danger .orb-circle {
+      background: radial-gradient(circle at 30% 30%, rgba(244, 63, 94, 0.45), rgba(15, 23, 42, 0.9));
+      border-color: var(--red);
+    }
+    .orb-meta h4 { font-size: 0.82rem; }
+    .orb-meta span { font-size: 0.68rem; color: var(--muted); }
+
+    .heater-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+    .heater-btn {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      border: 3px solid rgba(148, 163, 184, 0.35);
+      background: radial-gradient(circle, #1e293b, #0f172a);
+      color: var(--muted);
+      font-weight: 900;
+      font-size: 0.92rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .heater-btn .flame { font-size: 1.75rem; }
+    .heater-btn.on {
+      border-color: var(--red);
+      color: #fff;
+      background: radial-gradient(circle, #f43f5e, #881337);
+      box-shadow: 0 0 32px rgba(244, 63, 94, 0.65);
+    }
+    .actuator-status { font-size: 0.76rem; color: var(--muted); text-align: center; line-height: 1.5; }
+
+    /* Custom Telemetry Sender Console */
+    .console-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) auto;
+      gap: 10px;
+      align-items: end;
+    }
+    @media (max-width: 720px) { .console-grid { grid-template-columns: 1fr 1fr; } }
+    .field label { display: block; font-size: 0.7rem; color: var(--muted); margin-bottom: 4px; }
+    .field input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(4, 7, 16, 0.85);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .mid-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 820px) { .mid-grid { grid-template-columns: 1fr; } }
+    .sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
+    .sec-title { font-size: 0.85rem; font-weight: 800; }
+
+    .flow { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+    .cond-stack { display: flex; flex-direction: column; gap: 7px; flex: 1; }
+    .cond-node {
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 0.74rem;
+      font-weight: 700;
       background: rgba(15, 23, 42, 0.8);
       border: 1px solid var(--border);
-    }
-    footer {
-      margin-top: 18px;
-      text-align: center;
       color: var(--muted);
-      font-size: 0.78rem;
     }
+    .cond-node.met { border-color: var(--red); color: #fda4af; background: rgba(244, 63, 94, 0.14); }
+    .out-node {
+      padding: 16px 14px;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 0.84rem;
+      text-align: center;
+      min-width: 96px;
+      border: 2px solid var(--green);
+      color: var(--green);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .out-node.danger { border-color: var(--red); color: #fff; background: rgba(244, 63, 94, 0.35); }
+
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: rgba(244, 63, 94, 0.18);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      color: #fda4af;
+    }
+    .chip.sup { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; }
+
+    .timeline { list-style: none; display: flex; flex-direction: column; gap: 7px; max-height: 150px; overflow-y: auto; }
+    .timeline li {
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 0.75rem;
+      background: rgba(15, 23, 42, 0.8);
+      border-left: 3px solid var(--cyan);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .timeline li.danger { border-left-color: var(--red); }
+    .timeline li.ok { border-left-color: var(--green); }
+
+    .svg-chart { width: 100%; height: 155px; display: block; }
+    .aws-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .aws-pill {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid rgba(168, 85, 247, 0.25);
+      background: rgba(15, 23, 42, 0.75);
+      color: var(--muted);
+    }
+    .aws-pill.active { color: #fff; border-color: var(--cyan); background: rgba(56, 189, 248, 0.2); }
+    .aws-pill.hot { color: #fff; border-color: var(--red); background: rgba(244, 63, 94, 0.25); }
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="wrap">
+    <!-- Non-overlapping Danger Banner -->
+    <div class="danger-banner" id="banner">
+      <span>⚠️ DANGER — FROST DETECTED · HEATERS ON &amp; SNS ALERT SENT</span>
+      <button class="btn btn-ok" onclick="acknowledgeAlert()">✅ ACK Alert</button>
+    </div>
+
     <header>
-      <div class="brand">
-        <h1>❄️ FrostGuard</h1>
-        <p>Node: <strong>farm-node-01</strong> · Region: <strong>ap-south-1</strong> · AWS Serverless IoT Command Center</p>
+      <div>
+        <h1>❄️ FrostGuard · AWS Mission Control</h1>
+        <p>farm-node-01 · ap-south-1 · Farmer: +91 6303044152 · <span id="statusBadge">Ready</span></p>
       </div>
-      <div class="status-pill" id="statusPill">
-        <span class="dot"></span>
-        <span id="statusText">STANDBY</span>
+      <div class="sim-bar">
+        <button class="btn" onclick="triggerReading(22.0, 55.0, 40.0)">🌞 Normal</button>
+        <button class="btn btn-danger" onclick="triggerReading(6.2, 91.0, 72.0)">🥶 Night Drop</button>
+        <button class="btn" onclick="triggerReading(15.5, 68.0, 52.0)">🌱 Recovery</button>
+        <button class="btn btn-sim" onclick="runNightSim()">▶️ Auto Demo</button>
+        <button class="btn" id="langBtn" onclick="toggleLang()">🗣️ Voice: EN</button>
+        <button class="btn" id="soundBtn" onclick="toggleSound()">🔊 Sound: ON</button>
       </div>
     </header>
 
-    <section class="grid-3">
-      <div class="card">
-        <div class="metric-label"><span>🌡️ Temperature</span><span id="tempFlag" class="badge-ok">Safe</span></div>
-        <div class="metric-value" id="tempVal">22.0 °C</div>
-        <div class="bar-bg"><div class="bar-fill" id="tempBar" style="width: 65%"></div></div>
-        <div class="trigger-note">Frost trigger threshold: &lt; 10.0 °C</div>
+    <!-- 30s Escalation Watchdog Card -->
+    <div class="card watchdog-card" id="watchdogCard">
+      <div class="wd-left">
+        <h4 id="wdTitle">⏱️ Escalation Watchdog Active — Waiting for Farmer ACK</h4>
+        <span id="wdSub">If not acknowledged in 30s, automatic AI Voice Call escalates to +91 6303044152 (Production: Amazon Connect / Twilio)</span>
       </div>
-      <div class="card">
-        <div class="metric-label"><span>💧 Humidity</span><span id="humFlag" class="badge-ok">Safe</span></div>
-        <div class="metric-value" id="humVal">55.0 %</div>
-        <div class="bar-bg"><div class="bar-fill" id="humBar" style="width: 55%"></div></div>
-        <div class="trigger-note">Frost trigger threshold: &gt; 85.0 %</div>
+      <div class="wd-right">
+        <span class="wd-timer" id="wdTimer">30s</span>
+        <button class="btn btn-ok" onclick="acknowledgeAlert()">✅ ACK Now</button>
       </div>
-      <div class="card">
-        <div class="metric-label"><span>🌱 Soil Moisture</span><span id="soilFlag" class="badge-ok">Safe</span></div>
-        <div class="metric-value" id="soilVal">40.0 %</div>
-        <div class="bar-bg"><div class="bar-fill" id="soilBar" style="width: 40%"></div></div>
-        <div class="trigger-note">Frost trigger threshold: &gt; 60.0 %</div>
-      </div>
-    </section>
+    </div>
 
-    <section class="grid-2">
-      <div class="card">
-        <h2>📡 Live Telemetry Simulator → AWS API Gateway</h2>
-        <div class="btn-row">
-          <button onclick="sendTelemetry(22.0, 55.0, 40.0)">Normal</button>
-          <button class="btn-frost" onclick="sendTelemetry(6.2, 91.0, 72.0)">🔥 Frost Event (Trigger Heaters)</button>
-          <button onclick="sendTelemetry(15.5, 68.0, 52.0)">Recovery</button>
-        </div>
-
-        <div class="slider-group">
-          <label><span>Custom Temperature</span><strong id="sTempOut">6.2 °C</strong></label>
-          <input type="range" id="sTemp" min="0" max="35" step="0.2" value="6.2" oninput="sTempOut.textContent = Number(this.value).toFixed(1) + ' °C'" />
-        </div>
-        <div class="slider-group">
-          <label><span>Custom Humidity</span><strong id="sHumOut">91.0 %</strong></label>
-          <input type="range" id="sHum" min="20" max="100" step="1" value="91" oninput="sHumOut.textContent = Number(this.value).toFixed(1) + ' %'" />
-        </div>
-        <div class="slider-group">
-          <label><span>Custom Soil Moisture</span><strong id="sSoilOut">72.0 %</strong></label>
-          <input type="range" id="sSoil" min="10" max="100" step="1" value="72" oninput="sSoilOut.textContent = Number(this.value).toFixed(1) + ' %'" />
-        </div>
-        <button class="btn-custom" onclick="sendTelemetry(Number(sTemp.value), Number(sHum.value), Number(sSoil.value))">Send Custom Reading</button>
-
-        <div style="margin-top: 14px;">
-          <span class="alert-chip" id="alertChip">Ready · Click any button to hit AWS</span>
-          <pre id="jsonOut">{ "status": "Waiting for telemetry..." }</pre>
+    <!-- Solar + Battery Card (Demo Estimate) -->
+    <div class="card solar-card">
+      <div class="solar-left">
+        <div class="solar-icon">☀️</div>
+        <div>
+          <h4>Solar Battery: <span id="solarPct">85%</span></h4>
+          <span id="solarState">Charging · Demo profile</span>
         </div>
       </div>
+      <div class="solar-bar-wrap">
+        <div class="solar-bar-bg">
+          <div class="solar-bar-fill" id="solarBar"></div>
+        </div>
+      </div>
+      <div class="solar-meta" id="solarRuntime">Heater can run: 4 Hrs 20 Min</div>
+    </div>
+
+    <!-- Live AWS Metrics Strip -->
+    <div class="stats-strip">
+      <div class="stat-box"><span>Total API Calls</span><strong id="mCalls">0</strong></div>
+      <div class="stat-box"><span>Last Latency</span><strong id="mLast">—</strong></div>
+      <div class="stat-box"><span>Avg Latency</span><strong id="mAvg">—</strong></div>
+      <div class="stat-box"><span>Current Action</span><strong id="mAction" style="color:var(--green)">STANDBY</strong></div>
+    </div>
+
+    <div class="mission-grid">
+      <!-- 4 Sensor Orbs -->
+      <div class="card orbs-col">
+        <div class="orb" id="orbTemp">
+          <div class="orb-circle" id="valTemp">—</div>
+          <div class="orb-meta"><h4>🌡️ Temperature</h4><span>Danger if &lt; 10 °C</span></div>
+        </div>
+        <div class="orb" id="orbHum">
+          <div class="orb-circle" id="valHum">—</div>
+          <div class="orb-meta"><h4>💧 Humidity</h4><span>Danger if &gt; 85 %</span></div>
+        </div>
+        <div class="orb" id="orbSoil">
+          <div class="orb-circle" id="valSoil">—</div>
+          <div class="orb-meta"><h4>🪴 Soil Moisture</h4><span>Danger if &gt; 60 %</span></div>
+        </div>
+        <div class="orb" id="orbFog">
+          <div class="orb-circle" id="valFog">—</div>
+          <div class="orb-meta"><h4>🌫️ Fog Density</h4><span>Derived from Temp &amp; Humidity</span></div>
+        </div>
+      </div>
+
+      <div class="card core-card">
+        <div class="core-wrap" id="coreWrap">
+          <svg width="215" height="215" viewBox="0 0 215 215">
+            <circle cx="107.5" cy="107.5" r="92" fill="rgba(4,7,16,0.8)" stroke="rgba(148,163,184,0.2)" stroke-width="10"/>
+            <circle id="coreRing" cx="107.5" cy="107.5" r="92" fill="none" stroke="#10b981" stroke-width="10"/>
+            <g class="needle" id="nTemp"><line x1="107.5" y1="107.5" x2="107.5" y2="28" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/></g>
+            <g class="needle" id="nHum"><line x1="107.5" y1="107.5" x2="107.5" y2="38" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/></g>
+            <g class="needle" id="nSoil"><line x1="107.5" y1="107.5" x2="107.5" y2="46" stroke="#10b981" stroke-width="3" stroke-linecap="round"/></g>
+            <circle cx="107.5" cy="107.5" r="8" fill="#f8fafc"/>
+          </svg>
+          <div class="stamp" id="dangerStamp">DANGER!</div>
+        </div>
+        <div class="core-state" id="coreState" style="color: var(--green);">FROST RISK CORE · STANDBY</div>
+        <div class="needle-legend">
+          <span style="color:#38bdf8">● Temp</span>
+          <span style="color:#f59e0b">● Humidity</span>
+          <span style="color:#10b981">● Soil</span>
+        </div>
+      </div>
+
+      <div class="card heater-card">
+        <button class="heater-btn" id="heaterBtn" onclick="manualToggle()">
+          <span class="flame">🔥</span>
+          <span id="heaterTxt">OFF</span>
+        </button>
+        <div class="actuator-status" id="actuatorStatus">
+          Soil Warmth Wire: <strong>OFF</strong><br />
+          12V Warm Air Fan: <strong>OFF</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom Telemetry Command Console -->
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:10px">🖥️ Live Telemetry Command Console (Send Custom Values to AWS)</div>
+      <div class="console-grid">
+        <div class="field">
+          <label for="inTemp">Temperature (°C)</label>
+          <input id="inTemp" type="number" step="0.1" value="8.0" />
+        </div>
+        <div class="field">
+          <label for="inHum">Humidity (%)</label>
+          <input id="inHum" type="number" step="1" value="90" />
+        </div>
+        <div class="field">
+          <label for="inSoil">Soil Moisture (%)</label>
+          <input id="inSoil" type="number" step="1" value="70" />
+        </div>
+        <button class="btn btn-sim" style="height:36px" onclick="sendCustom()">📤 Send to AWS</button>
+      </div>
+    </div>
+
+    <div class="mid-grid">
+      <div class="card">
+        <div class="sec-title" style="margin-bottom:10px">🧠 Decision Logic (EvaluateFrostFunction)</div>
+        <div class="flow">
+          <div class="cond-stack">
+            <div class="cond-node" id="dTemp">IF Temp &lt; 10°C</div>
+            <div class="cond-node" id="dHum">AND Humidity &gt; 85%</div>
+            <div class="cond-node" id="dSoil">AND Soil Moisture &gt; 60%</div>
+          </div>
+          <div style="color:var(--muted);font-size:1.1rem;">➜</div>
+          <div class="out-node" id="dOut">STANDBY</div>
+        </div>
+      </div>
 
       <div class="card">
-        <h2>⚙️ Solar Actuators &amp; Event Log</h2>
-        <div class="actuators">
-          <div class="actuator">Soil Warmth Wire<strong id="wireState">OFF (Standby)</strong></div>
-          <div class="actuator">12V Warm Air Fan<strong id="fanState">OFF (Standby)</strong></div>
+        <div class="sec-head">
+          <div class="sec-title">📜 Live AWS Event Log</div>
+          <div class="chips">
+            <span class="chip" id="sentChip">SNS Sent: 0</span>
+            <span class="chip sup" id="supChip">Suppressed: 0</span>
+            <button class="btn" style="padding:3px 8px;font-size:0.68rem" onclick="clearLog()">Clear</button>
+            <button class="btn" style="padding:3px 8px;font-size:0.68rem" onclick="exportCSV()">⬇️ CSV</button>
+          </div>
         </div>
-        <h2 style="margin-top: 6px;">Recent AWS API Calls</h2>
-        <ul class="history" id="historyList">
-          <li style="color: var(--muted)">No events sent yet in this session.</li>
+        <ul class="timeline" id="timeline">
+          <li class="ok"><span>Click any button to call AWS API Gateway</span><span>Ready</span></li>
         </ul>
       </div>
-    </section>
+    </div>
 
-    <footer>
-      FrostGuard · API Gateway · Lambda (Python 3.11) · DynamoDB (atomic ALL_OLD) · SNS · SQS DLQ · CloudWatch Alarm
-    </footer>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:8px">📈 Live Temperature Trend (from API Calls)</div>
+      <svg class="svg-chart" viewBox="0 0 600 155" preserveAspectRatio="none">
+        <line x1="0" y1="108" x2="600" y2="108" stroke="rgba(244,63,94,0.45)" stroke-dasharray="6,6" stroke-width="1.5"/>
+        <text x="8" y="102" fill="#fda4af" font-size="11">Frost Threshold (10°C)</text>
+        <polyline id="tempLine" fill="none" stroke="#38bdf8" stroke-width="3" points=""/>
+      </svg>
+    </div>
+
+    <div class="aws-pills">
+      <div class="aws-pill" id="pApi">🌐 API Gateway</div>
+      <div class="aws-pill" id="pLambda">λ Lambda</div>
+      <div class="aws-pill" id="pDdb">🗄️ DynamoDB</div>
+      <div class="aws-pill" id="pSns">📧 SNS</div>
+      <div class="aws-pill" id="pSqs">📥 SQS DLQ</div>
+      <div class="aws-pill" id="pCw">📊 CloudWatch</div>
+    </div>
   </div>
 
   <script>
     const API_URL = "https://k22vtlcul9.execute-api.ap-south-1.amazonaws.com/Prod/telemetry/";
-    const historyList = document.getElementById("historyList");
-    let hasEvents = false;
+    const FARMER_PHONE = "+91 6303044152";
+    let heating = false;
+    let lastStatus = "STANDBY";
+    let alertsSent = 0;
+    let dupSuppressed = 0;
+    let latencies = [];
+    let tempHistory = [];
+    let eventLog = [];
+    let nightTimer = null;
 
-    function updateMetrics(t, h, s, isHeating) {
-      document.body.classList.toggle("heating", isHeating);
-      document.getElementById("statusText").textContent = isHeating ? "HEATERS_ON" : "STANDBY";
-      document.getElementById("wireState").textContent = isHeating ? "ON (Active)" : "OFF (Standby)";
-      document.getElementById("fanState").textContent = isHeating ? "ON (Active)" : "OFF (Standby)";
+    // Escalation Watchdog state
+    let wdTimer = null;
+    let wdRemaining = 30;
+    let wdAcked = false;
 
-      document.getElementById("tempVal").textContent = `${t.toFixed(1)} °C`;
-      document.getElementById("humVal").textContent = `${h.toFixed(1)} %`;
-      document.getElementById("soilVal").textContent = `${s.toFixed(1)} %`;
+    let soundEnabled = true;
+    let voiceLang = "en";
+    let audioCtx = null;
+    let alarmTimer = null;
 
-      const tempPct = Math.min(100, Math.max(5, ((t + 5) / 40) * 100));
-      document.getElementById("tempBar").style.width = `${tempPct}%`;
-      document.getElementById("humBar").style.width = `${h}%`;
-      document.getElementById("soilBar").style.width = `${s}%`;
-
-      const tRisk = t < 10.0, hRisk = h > 85.0, sRisk = s > 60.0;
-      document.getElementById("tempBar").style.background = tRisk ? "#f43f5e" : "#38bdf8";
-      document.getElementById("humBar").style.background = hRisk ? "#f43f5e" : "#38bdf8";
-      document.getElementById("soilBar").style.background = sRisk ? "#f43f5e" : "#10b981";
-
-      document.getElementById("tempFlag").textContent = tRisk ? "LOW RISK" : "Safe";
-      document.getElementById("tempFlag").className = tRisk ? "badge-warn" : "badge-ok";
-      document.getElementById("humFlag").textContent = hRisk ? "HIGH RISK" : "Safe";
-      document.getElementById("humFlag").className = hRisk ? "badge-warn" : "badge-ok";
-      document.getElementById("soilFlag").textContent = sRisk ? "WET RISK" : "Safe";
-      document.getElementById("soilFlag").className = sRisk ? "badge-warn" : "badge-ok";
+    function unlockAudio() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch (e) {}
     }
 
-    async function sendTelemetry(temp, hum, soil) {
-      const chip = document.getElementById("alertChip");
-      chip.className = "alert-chip";
-      chip.textContent = "Sending to AWS API Gateway...";
+    function speakWarning(isEscalation = false) {
+      if (!soundEnabled || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        let msg;
+        if (isEscalation) {
+          msg = voiceLang === "te"
+            ? "అత్యవసర AI వాయిస్ కాల్! మీ పొలంలో చలి ప్రమాదం ఉంది. దయచేసి వెంటనే నిర్ధారించండి."
+            : "Emergency AI voice call to farmer! Unacknowledged frost alert on farm node one. Please acknowledge immediately.";
+        } else {
+          msg = voiceLang === "te"
+            ? "హెచ్చరిక! పంటకు చలి ప్రమాదం ఉంది. హీటర్లు ఆన్ చేయబడ్డాయి."
+            : "Warning! Frost detected. Heaters turned ON.";
+        }
+        const u = new SpeechSynthesisUtterance(msg);
+        u.lang = voiceLang === "te" ? "te-IN" : "en-IN";
+        u.rate = 1.02;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
 
-      const payload = {
-        device_id: "farm-node-01",
-        temperature_c: temp,
-        humidity: hum,
-        soil_moisture: soil
-      };
+    function toggleLang() {
+      voiceLang = voiceLang === "en" ? "te" : "en";
+      document.getElementById("langBtn").textContent = voiceLang === "en" ? "🗣️ Voice: EN" : "🗣️ Voice: తెలుగు";
+    }
 
+    function playBeep() {
+      if (!soundEnabled) return;
+      unlockAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(880, now);
+      osc.frequency.exponentialRampToValueAtTime(1320, now + 0.25);
+      osc.frequency.exponentialRampToValueAtTime(660, now + 0.55);
+      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.58);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.6);
+    }
+
+    function startAlarm() {
+      if (!soundEnabled || alarmTimer) return;
+      playBeep();
+      speakWarning(false);
+      alarmTimer = setInterval(playBeep, 900);
+    }
+
+    function stopAlarm() {
+      if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    function startWatchdog() {
+      if (wdTimer || wdAcked) return;
+      wdRemaining = 30;
+      const card = document.getElementById("watchdogCard");
+      card.classList.add("show");
+      card.classList.remove("escalated");
+      document.getElementById("wdTitle").textContent = `⏱️ Escalation Watchdog Active — Waiting for Farmer ACK (${FARMER_PHONE})`;
+      document.getElementById("wdTimer").textContent = `${wdRemaining}s`;
+
+      wdTimer = setInterval(() => {
+        wdRemaining--;
+        document.getElementById("wdTimer").textContent = `${Math.max(0, wdRemaining)}s`;
+        if (wdRemaining <= 0) {
+          clearInterval(wdTimer);
+          wdTimer = null;
+          card.classList.add("escalated");
+          document.getElementById("wdTitle").textContent = `📞 Calling ${FARMER_PHONE}... (No ACK in 30s)`;
+          speakWarning(true);
+          addAlert(`📞 AI Voice Call Triggered -> ${FARMER_PHONE} (No ACK in 30s)`, "Escalation", "danger");
+        }
+      }, 1000);
+    }
+
+    function stopWatchdog() {
+      if (wdTimer) { clearInterval(wdTimer); wdTimer = null; }
+      document.getElementById("watchdogCard").classList.remove("show", "escalated");
+    }
+
+    function acknowledgeAlert() {
+      wdAcked = true;
+      stopWatchdog();
+      stopAlarm();
+      addAlert(`✅ Alert acknowledged by farmer (${FARMER_PHONE}) — call cancelled`, "ACK", "ok");
+    }
+
+    function toggleSound() {
+      unlockAudio();
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundBtn").textContent = soundEnabled ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+      if (!soundEnabled) stopAlarm();
+      else if (heating && !wdAcked) startAlarm();
+    }
+
+    function addAlert(text, tag, cls = "") {
+      const ul = document.getElementById("timeline");
+      const li = document.createElement("li");
+      if (cls) li.className = cls;
+      li.innerHTML = `<span>${text}</span><span>${tag}</span>`;
+      ul.prepend(li);
+      while (ul.children.length > 8) ul.removeChild(ul.lastChild);
+    }
+
+    function clearLog() {
+      document.getElementById("timeline").innerHTML = `<li class="ok"><span>Log cleared</span><span>Ready</span></li>`;
+      eventLog = [];
+    }
+
+    function pulsePills(isDanger, alertSent) {
+      ["pApi", "pLambda", "pDdb", "pCw"].forEach((id, i) => {
+        const el = document.getElementById(id);
+        setTimeout(() => {
+          el.classList.add(isDanger ? "hot" : "active");
+          setTimeout(() => el.classList.remove("active", "hot"), 900);
+        }, i * 100);
+      });
+      if (alertSent) {
+        const sns = document.getElementById("pSns");
+        sns.classList.add("hot");
+        setTimeout(() => sns.classList.remove("hot"), 1500);
+      }
+    }
+
+    function drawChart(t) {
+      tempHistory.push(t);
+      if (tempHistory.length > 10) tempHistory.shift();
+      if (tempHistory.length === 1) {
+        const y = Math.round(145 - Math.max(0, Math.min(35, t)) * 3.8);
+        document.getElementById("tempLine").setAttribute("points", `0,${y} 600,${y}`);
+        return;
+      }
+      const step = 600 / (tempHistory.length - 1);
+      const pts = tempHistory.map((val, idx) => {
+        const x = Math.round(idx * step);
+        const y = Math.round(145 - Math.max(0, Math.min(35, val)) * 3.8);
+        return `${x},${y}`;
+      }).join(" ");
+      document.getElementById("tempLine").setAttribute("points", pts);
+    }
+
+    function updateUI(t, h, s, isDanger) {
+      heating = isDanger;
+      const tMet = t < 10.0, hMet = h > 85.0, sMet = s > 60.0;
+      const count = [tMet, hMet, sMet].filter(Boolean).length;
+
+      const fogPct = Math.max(10, Math.min(98, Math.round(h - Math.max(0, (t - 8) * 1.6))));
+      const fogHigh = fogPct >= 70;
+
+      const solarPct = isDanger ? 78 : 85;
+      document.getElementById("solarPct").textContent = `${solarPct}%`;
+      document.getElementById("solarBar").style.width = `${solarPct}%`;
+      document.getElementById("solarState").textContent = isDanger
+        ? "Discharging · Powering Soil Wire & Fan"
+        : "Charging · Demo profile";
+      document.getElementById("solarRuntime").textContent = isDanger
+        ? "Heater can run: 3 Hrs 55 Min"
+        : "Heater can run: 4 Hrs 20 Min";
+      document.getElementById("solarRuntime").style.color = isDanger ? "var(--orange)" : "var(--green)";
+
+      document.getElementById("valTemp").textContent = `${t.toFixed(1)}°`;
+      document.getElementById("valHum").textContent = `${Math.round(h)}%`;
+      document.getElementById("valSoil").textContent = `${Math.round(s)}%`;
+      document.getElementById("valFog").textContent = `${fogPct}%`;
+
+      document.getElementById("orbTemp").className = `orb ${tMet ? "danger" : ""}`;
+      document.getElementById("orbHum").className = `orb ${hMet ? "danger" : ""}`;
+      document.getElementById("orbSoil").className = `orb ${sMet ? "danger" : ""}`;
+      document.getElementById("orbFog").className = `orb ${fogHigh ? "danger" : ""}`;
+
+      document.getElementById("nTemp").style.transform = `rotate(${Math.max(-110, Math.min(110, (20 - t) * 6))}deg)`;
+      document.getElementById("nHum").style.transform = `rotate(${Math.max(-110, Math.min(110, (h - 50) * 2.2))}deg)`;
+      document.getElementById("nSoil").style.transform = `rotate(${Math.max(-110, Math.min(110, (s - 50) * 2.2))}deg)`;
+
+      const ring = document.getElementById("coreRing");
+      const wrap = document.getElementById("coreWrap");
+      const stamp = document.getElementById("dangerStamp");
+      const banner = document.getElementById("banner");
+      const coreState = document.getElementById("coreState");
+      const mAction = document.getElementById("mAction");
+
+      if (isDanger) {
+        if (lastStatus !== "HEATERS_ON") wdAcked = false;
+        ring.setAttribute("stroke", "#f43f5e");
+        coreState.textContent = "FROST RISK CORE · HEATERS_ON";
+        coreState.style.color = "var(--red)";
+        mAction.textContent = "HEATERS_ON";
+        mAction.style.color = "var(--red)";
+        wrap.classList.add("shake");
+        stamp.classList.add("show");
+        banner.classList.add("show");
+        if (!wdAcked) {
+          startAlarm();
+          startWatchdog();
+        }
+        lastStatus = "HEATERS_ON";
+      } else {
+        lastStatus = "STANDBY";
+        wdAcked = false;
+        stopAlarm();
+        stopWatchdog();
+        wrap.classList.remove("shake");
+        stamp.classList.remove("show");
+        banner.classList.remove("show");
+        if (count > 0) {
+          ring.setAttribute("stroke", "#f59e0b");
+          coreState.textContent = `FROST RISK CORE · WARNING (${count}/3)`;
+          coreState.style.color = "var(--orange)";
+          mAction.textContent = "STANDBY";
+          mAction.style.color = "var(--orange)";
+        } else {
+          ring.setAttribute("stroke", "#10b981");
+          coreState.textContent = "FROST RISK CORE · STANDBY";
+          coreState.style.color = "var(--green)";
+          mAction.textContent = "STANDBY";
+          mAction.style.color = "var(--green)";
+        }
+      }
+
+      document.getElementById("heaterBtn").classList.toggle("on", isDanger);
+      document.getElementById("heaterTxt").textContent = isDanger ? "ON" : "OFF";
+      document.getElementById("actuatorStatus").innerHTML =
+        `Soil Warmth Wire: <strong>${isDanger ? "ON (Active)" : "OFF"}</strong><br />12V Warm Air Fan: <strong>${isDanger ? "ON (Active)" : "OFF"}</strong>`;
+
+      document.getElementById("dTemp").className = `cond-node ${tMet ? "met" : ""}`;
+      document.getElementById("dHum").className = `cond-node ${hMet ? "met" : ""}`;
+      document.getElementById("dSoil").className = `cond-node ${sMet ? "met" : ""}`;
+      const dOut = document.getElementById("dOut");
+      dOut.className = `out-node ${isDanger ? "danger" : ""}`;
+      dOut.textContent = isDanger ? "HEATERS_ON" : "STANDBY";
+
+      drawChart(t);
+    }
+
+    function sendCustom() {
+      const t = parseFloat(document.getElementById("inTemp").value);
+      const h = parseFloat(document.getElementById("inHum").value);
+      const s = parseFloat(document.getElementById("inSoil").value);
+      if ([t, h, s].some(Number.isNaN)) return;
+      triggerReading(t, h, s);
+    }
+
+    function manualToggle() {
+      unlockAudio();
+      if (heating) triggerReading(15.5, 68.0, 52.0);
+      else triggerReading(6.2, 91.0, 72.0);
+    }
+
+    function runNightSim() {
+      unlockAudio();
+      if (nightTimer) clearInterval(nightTimer);
+      const steps = [
+        [22.0, 55.0, 40.0],
+        [14.0, 72.0, 52.0],
+        [9.5, 86.0, 62.0],
+        [6.2, 91.0, 72.0]
+      ];
+      let i = 0;
+      triggerReading(...steps[i++]);
+      nightTimer = setInterval(() => {
+        if (i >= steps.length) { clearInterval(nightTimer); nightTimer = null; return; }
+        triggerReading(...steps[i++]);
+      }, 2200);
+    }
+
+    async function triggerReading(temp, hum, soil) {
+      unlockAudio();
       const start = performance.now();
       try {
         const res = await fetch(API_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({
+            device_id: "farm-node-01",
+            temperature_c: temp,
+            humidity: hum,
+            soil_moisture: soil
+          })
         });
         const latency = Math.round(performance.now() - start);
         const data = await res.json();
+        const isDanger = data.action === "HEATERS_ON";
+        const alertSent = Boolean(data.alert_sent);
 
-        document.getElementById("jsonOut").textContent = JSON.stringify(data, null, 2);
-        const isHeating = data.action === "HEATERS_ON";
-        updateMetrics(temp, hum, soil, isHeating);
+        latencies.push(latency);
+        const avg = Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length);
+        document.getElementById("mCalls").textContent = latencies.length;
+        document.getElementById("mLast").textContent = `${latency} ms`;
+        document.getElementById("mAvg").textContent = `${avg} ms`;
 
-        if (isHeating && data.alert_sent) {
-          chip.className = "alert-chip sent";
-          chip.textContent = `SNS Email Alert SENT · ${latency} ms`;
-        } else if (isHeating && !data.alert_sent) {
-          chip.className = "alert-chip suppressed";
-          chip.textContent = `Duplicate Alert SUPPRESSED (No Spam) · ${latency} ms`;
-        } else {
-          chip.className = "alert-chip";
-          chip.textContent = `System STANDBY · ${latency} ms`;
-        }
+        if (isDanger && alertSent) alertsSent++;
+        else if (isDanger && !alertSent) dupSuppressed++;
 
-        if (!hasEvents) { historyList.innerHTML = ""; hasEvents = true; }
-        const li = document.createElement("li");
-        li.innerHTML = `<span>${temp.toFixed(1)}°C / ${hum.toFixed(0)}% / ${soil.toFixed(0)}% → <strong>${data.action}</strong></span><span>${data.alert_sent ? "📧 Sent" : "·"} ${latency}ms</span>`;
-        historyList.prepend(li);
-        while (historyList.children.length > 6) historyList.removeChild(historyList.lastChild);
-      } catch (err) {
-        chip.className = "alert-chip sent";
-        chip.textContent = "Request failed — check network or API Gateway";
-        document.getElementById("jsonOut").textContent = String(err);
+        document.getElementById("sentChip").textContent = `SNS Sent: ${alertsSent}`;
+        document.getElementById("supChip").textContent = `Suppressed: ${dupSuppressed}`;
+        document.getElementById("statusBadge").textContent = `AWS Live · ${latency} ms`;
+
+        updateUI(temp, hum, soil, isDanger);
+        pulsePills(isDanger, alertSent);
+        eventLog.push({ timestamp: data.timestamp || new Date().toISOString(), temp, hum, soil, action: data.action, alertSent, latency });
+
+        addAlert(
+          isDanger ? `🔥 HEATERS_ON (${temp}°C, ${hum}%, ${soil}%)` : `✅ STANDBY (${temp}°C)`,
+          alertSent ? `SNS Sent ${latency}ms` : (isDanger ? `Suppressed ${latency}ms` : `${latency}ms`),
+          isDanger ? "danger" : "ok"
+        );
+      } catch (e) {
+        document.getElementById("statusBadge").textContent = `API Error`;
+        addAlert(`⚠️ AWS API request failed — check network/CORS`, `Error`, "danger");
       }
     }
+
+    function exportCSV() {
+      const header = "timestamp,temperature_c,humidity,soil_moisture,action,alert_sent,latency_ms\n";
+      const rows = eventLog.map(r => `${r.timestamp},${r.temp},${r.hum},${r.soil},${r.action},${r.alertSent},${r.latency}`).join("\n");
+      const blob = new Blob([header + rows], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "frostguard-aws-log.csv";
+      a.click();
+    }
   </script>
+<!-- FrostGuard: Tomorrow Frost Prediction -->
+<div id="frost-prediction" style="position:fixed; bottom:18px; right:18px; max-width:420px; padding:12px 16px; border-radius:12px; background:#1e1e2e; color:#e5e7eb; border:1px solid #334155; box-shadow:0 8px 24px rgba(0,0,0,0.45); font-family:system-ui,sans-serif; font-size:14px; z-index:9999;">
+  🔮 Calculating tonight's frost risk...
+</div>
+<script>
+function updateFrostPrediction(temp, humidity, soil) {
+  const expectedDrop = humidity < 60 ? 7.5 : 5.5;
+  const predictedMinTemp = (temp - expectedDrop).toFixed(1);
+  let riskScore = 0;
+  if (predictedMinTemp <= 10) riskScore += 50;
+  else if (predictedMinTemp <= 13) riskScore += 30;
+  if (humidity >= 80) riskScore += 30;
+  else if (humidity >= 65) riskScore += 15;
+  if (soil >= 55) riskScore += 20;
+  riskScore = Math.min(riskScore, 98);
+
+  const el = document.getElementById("frost-prediction");
+  if (!el) return;
+  if (riskScore >= 70) {
+    el.innerHTML = "🔮 <b>Repu 2 AM ki Frost Chance: " + riskScore + "%</b> (Est. " + predictedMinTemp + "°C) — Mundu ga Heater Ready Chesukondi";
+    el.style.borderColor = "#ef4444";
+    el.style.color = "#fecaca";
+  } else if (riskScore >= 40) {
+    el.innerHTML = "🔮 <b>Repu 2 AM ki Frost Chance: " + riskScore + "%</b> (Est. " + predictedMinTemp + "°C) — Moderate Risk, Watch Mode";
+    el.style.borderColor = "#f59e0b";
+    el.style.color = "#fde68a";
+  } else {
+    el.innerHTML = "🔮 <b>Repu 2 AM ki Frost Chance: " + riskScore + "%</b> (Est. " + predictedMinTemp + "°C) — Safe Night";
+    el.style.borderColor = "#10b981";
+    el.style.color = "#a7f3d0";
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  updateFrostPrediction(14.0, 88.0, 68.0);
+});
+</script>
 </body>
 </html>
