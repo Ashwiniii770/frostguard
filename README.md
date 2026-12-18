@@ -44,3 +44,6 @@ flowchart LR
     G["Dashboard<br/>index.html"] -->|Live Calls & Presets| B
     G -->|2 AM Forecast| H["Open-Meteo API<br/>Jangaon, Telangana"]
     G -->|en-IN & te-IN Voice| I["Web Speech API"]
+
+
+<img width="2836" height="1500" alt="Screenshot 2026-12-18 000133" src="https://github.com/user-attachments/assets/15becb87-05d0-4ce8-b6f7-879c076d8ea8" />
