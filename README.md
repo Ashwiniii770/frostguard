@@ -46,6 +46,10 @@ flowchart LR
     G -->|en-IN & te-IN Voice| I["Web Speech API"]
 ```
 
+### Dashboard Output
+
+*Live web dashboard showing real-time AWS telemetry, frost state transitions, Open-Meteo 2 AM forecast, and bilingual voice alerts.*
+
 <img width="2812" height="1498" alt="Screenshot 2026-12-18 175843" src="https://github.com/user-attachments/assets/7c631a57-b73f-459b-94ee-a8731787b850" />
 <img width="2674" height="1446" alt="Screenshot 2026-12-18 175854" src="https://github.com/user-attachments/assets/02017aa4-d0d2-4325-9421-535b350b0d0c" />
 <img width="2836" height="1554" alt="Screenshot 2026-12-18 175815" src="https://github.com/user-attachments/assets/f23e2d51-c279-4721-becf-c56d7efe5f8a" />
