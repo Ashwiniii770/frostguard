@@ -46,4 +46,12 @@ flowchart LR
     G -->|en-IN & te-IN Voice| I["Web Speech API"]
 ```
 
-<img width="2836" height="1500" alt="Screenshot 2026-12-18 000133" src="https://github.com/user-attachments/assets/15becb87-05d0-4ce8-b6f7-879c076d8ea8" />
+<img width="2812" height="1498" alt="Screenshot 2026-12-18 175843" src="https://github.com/user-attachments/assets/7c631a57-b73f-459b-94ee-a8731787b850" />
+<img width="2674" height="1446" alt="Screenshot 2026-12-18 175854" src="https://github.com/user-attachments/assets/02017aa4-d0d2-4325-9421-535b350b0d0c" />
+<img width="2836" height="1554" alt="Screenshot 2026-12-18 175815" src="https://github.com/user-attachments/assets/f23e2d51-c279-4721-becf-c56d7efe5f8a" />
+<img width="2764" height="1466" alt="Screenshot 2026-12-18 175829" src="https://github.com/user-attachments/assets/a711bae4-26cf-4c5b-8bb0-f5f4127c5ad4" />
+
+
+
+
+
