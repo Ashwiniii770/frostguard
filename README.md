@@ -51,6 +51,23 @@ flowchart LR
 <img width="2836" height="1554" alt="Screenshot 2026-12-18 175815" src="https://github.com/user-attachments/assets/f23e2d51-c279-4721-becf-c56d7efe5f8a" />
 <img width="2764" height="1466" alt="Screenshot 2026-12-18 175829" src="https://github.com/user-attachments/assets/a711bae4-26cf-4c5b-8bb0-f5f4127c5ad4" />
 
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| **Cloud & Serverless** | AWS API Gateway, AWS Lambda (`Python 3.12`), Amazon DynamoDB (`FrostGuardState`), Amazon SNS (`ap-south-1`) |
+| **Frontend Dashboard** | HTML, CSS, JavaScript, Web Speech API (`en-IN` & `te-IN`) |
+| **Weather Data** | Open-Meteo API (Jangaon, Telangana 2 AM forecast) |
+| **Testing & Simulation** | `pytest` (5/5 passing), `farm_sim.py` (ESP32 telemetry simulator) |
+
+---
+
+## 🎯 Impact
+
+Overnight temperature drops damage Rabi winter crops across Telangana and Andhra Pradesh. By combining **real-time state deduplication** in DynamoDB with **bilingual Telugu + English voice alerts**, FrostGuard reduces alert fatigue and helps farmers act only when conditions truly cross the frost threshold (`< 10°C`, `> 85%` humidity, `> 60%` soil moisture).
+
 
 
 
