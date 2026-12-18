@@ -502,7 +502,7 @@
           <div class="sec-title">📜 Live AWS Event Log</div>
           <div class="chips">
             <span class="chip" id="sentChip">SNS Sent: 0</span>
-            <span class="chip sup" id="supChip">Suppressed: 0</span>
+            <span class="chip sup" id="supChip">Duplicate Blocked: 0</span>
             <button class="btn" style="padding:3px 8px;font-size:0.68rem" onclick="clearLog()">Clear</button>
             <button class="btn" style="padding:3px 8px;font-size:0.68rem" onclick="exportCSV()">⬇️ CSV</button>
           </div>
@@ -538,7 +538,7 @@
     let heating = false;
     let lastStatus = "STANDBY";
     let alertsSent = 0;
-    let dupSuppressed = 0;
+    let dupDuplicate Blocked = 0;
     let latencies = [];
     let tempHistory = [];
     let eventLog = [];
@@ -860,7 +860,7 @@
         else if (isDanger && !alertSent) dupSuppressed++;
 
         document.getElementById("sentChip").textContent = `SNS Sent: ${alertsSent}`;
-        document.getElementById("supChip").textContent = `Suppressed: ${dupSuppressed}`;
+        document.getElementById("supChip").textContent = `Duplicate Blocked: ${dupSuppressed}`;
         document.getElementById("statusBadge").textContent = `AWS Live · ${latency} ms`;
 
         updateUI(temp, hum, soil, isDanger);
@@ -869,7 +869,7 @@
 
         addAlert(
           isDanger ? `🔥 HEATERS_ON (${temp}°C, ${hum}%, ${soil}%)` : `✅ STANDBY (${temp}°C)`,
-          alertSent ? `SNS Sent ${latency}ms` : (isDanger ? `Suppressed ${latency}ms` : `${latency}ms`),
+          alertSent ? `SNS Sent ${latency}ms` : (isDanger ? `Duplicate Blocked ${latency}ms` : `${latency}ms`),
           isDanger ? "danger" : "ok"
         );
       } catch (e) {
@@ -907,15 +907,15 @@ function updateFrostPrediction(temp, humidity, soil) {
   const el = document.getElementById("frost-prediction");
   if (!el) return;
   if (riskScore >= 70) {
-    el.innerHTML = "🔮 <b>Repu 2 AM ki Frost Chance: " + riskScore + "%</b> (Est. " + predictedMinTemp + "°C) — Mundu ga Heater Ready Chesukondi";
+    el.innerHTML = "🔮 <b>Frost Chance at 2 AM Tomorrow: " + riskScore + "%</b> (Est. " + predictedMinTemp + "°C) — Keep Heaters Ready in Advance";
     el.style.borderColor = "#ef4444";
     el.style.color = "#fecaca";
   } else if (riskScore >= 40) {
-    el.innerHTML = "🔮 <b>Repu 2 AM ki Frost Chance: " + riskScore + "%</b> (Est. " + predictedMinTemp + "°C) — Moderate Risk, Watch Mode";
+    el.innerHTML = "🔮 <b>Frost Chance at 2 AM Tomorrow: " + riskScore + "%</b> (Est. " + predictedMinTemp + "°C) — Moderate Risk, Watch Mode";
     el.style.borderColor = "#f59e0b";
     el.style.color = "#fde68a";
   } else {
-    el.innerHTML = "🔮 <b>Repu 2 AM ki Frost Chance: " + riskScore + "%</b> (Est. " + predictedMinTemp + "°C) — Safe Night";
+    el.innerHTML = "🔮 <b>Frost Chance at 2 AM Tomorrow: " + riskScore + "%</b> (Est. " + predictedMinTemp + "°C) — Safe Night";
     el.style.borderColor = "#10b981";
     el.style.color = "#a7f3d0";
   }
@@ -925,5 +925,66 @@ window.addEventListener("DOMContentLoaded", () => {
   updateFrostPrediction(14.0, 88.0, 68.0);
 });
 </script>
+<!-- FrostGuard Voice & Escalation Watchdog -->
+<div style="margin:20px auto;max-width:600px;padding:14px;border-radius:10px;background:#1e293b;color:#f8fafc;text-align:center;font-family:sans-serif;border:1px solid #334155;">
+  <button onclick="playFrostVoiceAlert(8.2, 89, 'ON')" style="background:#ef4444;color:white;border:none;padding:10px 18px;border-radius:6px;cursor:pointer;font-weight:bold;font-size:14px;">
+    Test Telugu/English Voice Alert
+  </button>
+  <p id="escalation-status" style="margin:10px 0 0;font-size:13px;color:#cbd5e1;">Standby — Monitoring field telemetry.</p>
+</div>
+<script>
+function playFrostVoiceAlert(temp, humidity, mode) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const enMsg = new SpeechSynthesisUtterance('FrostGuard Alert. Temperature dropped to ' + temp + ' degrees Celsius with ' + humidity + ' percent humidity. Heaters are now ' + mode + '.');
+  enMsg.lang = 'en-IN';
+  enMsg.rate = 0.95;
+  const teMsg = new SpeechSynthesisUtterance('నమస్కారం. ఫ్రాస్ట్ గార్డ్ హెచ్చరిక. మీ పొలంలో ఉష్ణోగ్రత ' + temp + ' డిగ్రీలకు పడిపోయింది. హీటర్లు ఆన్ చేయబడ్డాయి.');
+  teMsg.lang = 'te-IN';
+  teMsg.rate = 0.95;
+  window.speechSynthesis.speak(enMsg);
+  window.speechSynthesis.speak(teMsg);
+  const el = document.getElementById('escalation-status');
+  if (el) el.textContent = 'Level 2 ACTIVE — Playing Automated Telugu/English Voice Alert...';
+}
+</script>
+<!-- FrostGuard Demo Polish: Presets + Pre-filled Chart + Auto Sync -->
+<div id="fg-presets" style="margin:14px auto;max-width:720px;padding:12px;border-radius:10px;background:#0f172a;border:1px solid #334155;text-align:center;font-family:sans-serif;">
+  <div style="font-size:12px;color:#94a3b8;margin-bottom:8px;letter-spacing:0.5px;">DEMO PRESETS (One-click values + UI update)</div>
+  <button onclick="applyPreset(18.5, 62, 48, 'Normal')" style="background:#16a34a;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold;margin:0 4px;">Normal</button>
+  <button onclick="applyPreset(8.2, 92, 68, 'Night Drop')" style="background:#dc2626;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold;margin:0 4px;">Night Drop</button>
+  <button onclick="applyPreset(15.0, 70, 55, 'Recovery')" style="background:#2563eb;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold;margin:0 4px;">Recovery</button>
+</div>
+<script>
+function applyPreset(temp, hum, soil, label) {
+  const inputs = document.querySelectorAll('input[type="number"], input[type="range"]');
+  inputs.forEach(inp => {
+    const hint = (inp.id + ' ' + inp.name + ' ' + (inp.placeholder || '')).toLowerCase();
+    if (hint.includes('temp')) inp.value = temp;
+    else if (hint.includes('hum')) inp.value = hum;
+    else if (hint.includes('soil') || hint.includes('moist')) inp.value = soil;
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  console.log('[FrostGuard Preset]', label, { temp, hum, soil });
+  const btn = Array.from(document.querySelectorAll('button')).find(b => /send/i.test(b.textContent));
+  if (btn) btn.click();
+}
+// Auto-fill initial chart if Chart.js is present and empty
+window.addEventListener('load', () => {
+  if (window.Chart && window.Chart.instances) {
+    Object.values(window.Chart.instances).forEach(ch => {
+      if (ch.data && ch.data.datasets && ch.data.datasets[0] && ch.data.datasets[0].data.length === 0) {
+        ch.data.labels = ['-50m', '-40m', '-30m', '-20m', '-10m', 'Now'];
+        ch.data.datasets[0].data = [18.4, 17.6, 16.9, 16.2, 15.8, 15.4];
+        ch.update();
+      }
+    });
+  }
+});
+</script>
 </body>
 </html>
+
+
+
