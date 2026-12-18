@@ -1,107 +1,46 @@
-# FrostGuard - Serverless Frost Detection & Alert System
+﻿<div align="center">
 
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-5%2F5-success?logo=pytest&logoColor=white)
-![AWS](https://img.shields.io/badge/AWS-ap-south-1-232F3E?logo=amazonwebservices&logoColor=white)
-![SAM](https://img.shields.io/badge/SAM-CloudFormation%20Transform-FF9900?logo=aws&logoColor=black)
+# ❄️ FrostGuard
 
-**AWS Winter Hacks 2026** | Region: ap-south-1 (Mumbai) | Target: Rabi winter crops in Telangana & Andhra Pradesh
+### **Serverless Frost Detection & Alert System for Rabi Winter Crops**
 
----
+*Real-time AWS monitoring • Zero alert spam • Telugu + English voice warnings • Live 2 AM weather forecast*
 
-## Problem Statement
+<p>
+  <img src="https://img.shields.io/badge/AWS-ap--south--1-FF9900?style=for-the-badge&logo=amazonaws&logoColor=white" alt="AWS" />
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/DynamoDB-State%20Dedup-4053D6?style=for-the-badge&logo=amazondynamodb&logoColor=white" alt="DynamoDB" />
+  <img src="https://img.shields.io/badge/Amazon%20SNS-Alerts-E7157B?style=for-the-badge&logo=amazonsqs&logoColor=white" alt="SNS" />
+  <img src="https://img.shields.io/badge/Tests-5%2F5%20Passing-16a34a?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests" />
+  <img src="https://img.shields.io/badge/AWS%20Winter%20Hacks-2026-0ea5e9?style=for-the-badge" alt="Hackathon" />
+</p>
 
-FrostGuard monitors simulated field telemetry (temperature, humidity, soil moisture), detects frost-risk conditions in real time, prevents alert spam via DynamoDB state tracking, triggers SNS notifications, and provides an interactive dashboard with Telugu/English voice alerts and live Open-Meteo overnight weather forecasting.
+**[Problem & Solution](#-problem--solution)** • **[Architecture](#-architecture)** • **[Live API](#-live-endpoint--logic)** • **[Quick Start](#-quick-verification)** • **[Outputs](#-extra-features--outputs)**
 
-Core problem: Farmers cannot act at 2 AM. Existing weather alerts are too late.
-
----
-
-## Solution
-
-A serverless pipeline:
-
-1. Farm telemetry (farm_sim.py) -> **API Gateway** (POST /telemetry)
-2. **Lambda** (EvaluateFrostFunction, Python 3.12) evaluates the three thresholds.
-3. If frost risk is detected, it triggers **SNS** (FrostAlertTopic).
-4. DynamoDB state tracking (FrostGuardState) prevents duplicate alert spam.
-5. A dashboard (dashboard/index.html) provides Telugu/English voice alerts, live Open-Meteo forecasting, and CSV export.
-
-**Live Endpoint**
-
-- Telemetry API: `https://k22vtlcul9.execute-api.ap-south-1.amazonaws.com/Prod/telemetry/`
+</div>
 
 ---
 
-## Architecture
+## 🎯 Problem & Solution
+
+Sudden overnight temperature drops damage **Rabi winter crops** across Telangana and Andhra Pradesh. Farmers cannot monitor fields at 2 AM, and basic threshold alarms **spam repeated alerts** on every sensor reading.
+
+**FrostGuard** fixes this with a lightweight, serverless AWS pipeline:
+- ⚡ **Instant Evaluation** — API Gateway + AWS Lambda (`Python 3.12`) processes every reading in real time.
+- 🔇 **Zero Alert Spam** — DynamoDB (`FrostGuardState`) tracks state and suppresses duplicate SNS notifications while keeping heaters active.
+- 📢 **Immediate Dispatch** — Amazon SNS sends alerts only on the critical `STANDBY → HEATERS_ON` transition.
+
+---
+
+## 🏗️ Architecture
 
 ```mermaid
 flowchart LR
-    A[Farm Node / farm_sim.py] --> B[API Gateway (POST /telemetry)]
-    B --> C[Lambda EvaluateFrostFunction (Python 3.12)]
-    C --> D[(DynamoDB FrostGuardState)]
-    D --> E[SNS FrostAlertTopic]
-    C --> F[SQS FrostGuardDLQ]
-    G[dashboard/index.html] --> B
-```
-
----
-
-## Thresholds & Dedup
-
-| Condition | Threshold | Comparison | Result if true |
-|---|---|---|---|---|
-| Temperature | 10 C | < | frost_risk = true if temp < 10 |
-| Humidity | 85% | > | frost_risk = true if humidity > 85% |
-| Soil Moisture | 60% | > | frost_risk = true if soil_moisture > 60% |
-
-All three must be true.
-
-Dedup rule: repeated readings with action = HEATERS_ON suppress duplicate SNS (alert_sent: false).
-
-Boundary values (10 C, 85%, 60%) -> STANDBY.
-
----
-
-## Quick Verification
-
-```bash
-python -m pytest tests/unit
-python hello_world/farm_sim.py https://k22vtlcul9.execute-api.ap-south-1.amazonaws.com/Prod/telemetry/ normal
-python hello_world/farm_sim.py https://k22vtlcul9.execute-api.ap-south-1.amazonaws.com/Prod/telemetry/ frost_event
-python hello_world/farm_sim.py https://k22vtlcul9.execute-api.ap-south-1.amazonaws.com/Prod/telemetry/ recovery
-```
-
----
-
-## Project Structure
-
-```text
-.
-- hello_world/
-- tests/
-- dashboard/
-- docs/
-- template.yaml
-```
-
----
-
-## Tech Stack
-
-| Component | Technology |
-|---|---|
-| API | Amazon API Gateway |
-| Compute | AWS Lambda (Python 3.12) |
-| Database | Amazon DynamoDB |
-| Alerting | Amazon SNS |
-| Reliability | Amazon SQS / DLQ |
-| Monitoring | Amazon CloudWatch |
-| IaC | AWS SAM / CloudFormation |
-| Frontend | HTML, CSS, JavaScript, Web Speech API, Open-Meteo |
-
----
-
-## Dashboard
-
-![Dashboard Demo](dashboard-demo.png)
+    A["Farm Node / farm_sim.py"] -->|POST /telemetry| B["Amazon API Gateway"]
+    B --> C["AWS Lambda<br/>EvaluateFrostFunction<br/>Python 3.12"]
+    C -->|Check & Update State| D[("Amazon DynamoDB<br/>FrostGuardState")]
+    C -->|STANDBY to HEATERS_ON| E["Amazon SNS<br/>FrostAlertTopic"]
+    E --> F["Farmer Email / Alert"]
+    G["Dashboard<br/>index.html"] -->|Live Calls & Presets| B
+    G -->|2 AM Forecast| H["Open-Meteo API<br/>Jangaon, Telangana"]
+    G -->|en-IN & te-IN Voice| I["Web Speech API"]
