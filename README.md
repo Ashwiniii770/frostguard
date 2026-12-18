@@ -69,6 +69,64 @@ flowchart LR
 Overnight temperature drops damage Rabi winter crops across Telangana and Andhra Pradesh. By combining **real-time state deduplication** in DynamoDB with **bilingual Telugu + English voice alerts**, FrostGuard reduces alert fatigue and helps farmers act only when conditions truly cross the frost threshold (`< 10°C`, `> 85%` humidity, `> 60%` soil moisture).
 
 
+---
+
+## ⚙️ Technical Deep Dive
+
+### 1. Threshold & Decision Engine (`EvaluateFrostFunction`)
+Every incoming telemetry payload is evaluated server-side in AWS Lambda (`Python 3.12`) against a compound three-metric frost condition:
+
+- **Temperature:** `< 10.0°C`
+- **Relative Humidity:** `> 85.0%`
+- **Soil Moisture:** `> 60.0%`
+
+All three conditions must hold simultaneously to set `frost_risk: true`. If any single metric stays outside the threshold, the system evaluates `frost_risk: false` and transitions (or remains in) `STANDBY`.
+
+### 2. State Deduplication & Alert Suppression (`DynamoDB`)
+Naive IoT alarms trigger an SNS notification on every reading during a cold wave, causing severe alert fatigue. FrostGuard prevents this with an edge-triggered state machine backed by **Amazon DynamoDB** (`FrostGuardState`):
+
+- **Primary Key:** `device_id` (String, e.g., `farm-node-01`)
+- **Stored State:** Current action (`STANDBY` or `HEATERS_ON`) and last-updated telemetry state.
+- **Transition Matrix:**
+
+| Previous State | Current Evaluation | New State | Action | SNS Published? |
+| :--- | :--- | :--- | :--- | :--- |
+| `STANDBY` | `frost_risk: false` | `STANDBY` | Keep heaters off | `false` |
+| `STANDBY` | `frost_risk: true` | `HEATERS_ON` | Trigger heaters + alert | **`true` (Edge-triggered)** |
+| `HEATERS_ON` | `frost_risk: true` | `HEATERS_ON` | Keep heaters active | `false` (Suppressed) |
+| `HEATERS_ON` | `frost_risk: false` | `STANDBY` | Cool-down / safe reset | `false` |
+
+This keeps heaters engaged continuously across repeated frost readings while ensuring a single SNS notification per frost event until the node recovers to `STANDBY`.
+
+---
+
+## 🔌 API Contract (`POST /Prod/telemetry/`)
+
+**Endpoint (`ap-south-1`):** `[https://k22vtlcul9.execute-api.ap-south-1.amazonaws.com/Prod/telemetry/](https://k22vtlcul9.execute-api.ap-south-1.amazonaws.com/Prod/telemetry/)`
+
+### Request Payload
+```json
+{
+  "device_id": "farm-node-01",
+  "temperature": 8.2,
+  "humidity": 89.0,
+  "soil_moisture": 68.0
+}
+{
+  "device_id": "farm-node-01",
+  "frost_risk": true,
+  "action": "HEATERS_ON",
+  "alert_sent": true,
+  "call_triggered": false
+}
+{
+  "device_id": "farm-node-01",
+  "frost_risk": true,
+  "action": "HEATERS_ON",
+  "alert_sent": false,
+  "call_triggered": false
+}
+
 
 
 
