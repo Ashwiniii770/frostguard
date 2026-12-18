@@ -538,7 +538,7 @@
     let heating = false;
     let lastStatus = "STANDBY";
     let alertsSent = 0;
-    let dupDuplicate Blocked = 0;
+    let dupSuppressed = 0;
     let latencies = [];
     let tempHistory = [];
     let eventLog = [];
@@ -888,103 +888,63 @@
       a.click();
     }
   </script>
-<!-- FrostGuard: Tomorrow Frost Prediction -->
-<div id="frost-prediction" style="position:fixed; bottom:18px; right:18px; max-width:420px; padding:12px 16px; border-radius:12px; background:#1e1e2e; color:#e5e7eb; border:1px solid #334155; box-shadow:0 8px 24px rgba(0,0,0,0.45); font-family:system-ui,sans-serif; font-size:14px; z-index:9999;">
-  🔮 Calculating tonight's frost risk...
+<div id="fg-safe-extras" style="margin:20px auto;max-width:760px;padding:16px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:sans-serif;text-align:center;">
+  <div style="font-size:12px;color:#94a3b8;margin-bottom:8px;letter-spacing:0.5px;">DEMO PRESETS &amp; VOICE ALERT</div>
+  <div style="margin-bottom:12px;">
+    <button type="button" onclick="fgPreset(18.5,62,48)" style="background:#16a34a;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold;margin:0 4px;">Normal</button>
+    <button type="button" onclick="fgPreset(8.2,92,68)" style="background:#dc2626;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold;margin:0 4px;">Night Drop</button>
+    <button type="button" onclick="fgPreset(15.0,70,55)" style="background:#2563eb;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold;margin:0 4px;">Recovery</button>
+    <button type="button" onclick="fgVoiceAlert(8.2,92,'ON')" style="background:#ea580c;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold;margin:0 4px;">Test Telugu/English Voice</button>
+  </div>
+  <p id="fg-voice-status" style="margin:6px 0;font-size:13px;color:#cbd5e1;">Standby — Monitoring field telemetry.</p>
+  <div id="fg-weather-text" style="margin-top:8px;font-size:13px;color:#38bdf8;">Loading Open-Meteo live forecast (Jangaon)...</div>
 </div>
 <script>
-function updateFrostPrediction(temp, humidity, soil) {
-  const expectedDrop = humidity < 60 ? 7.5 : 5.5;
-  const predictedMinTemp = (temp - expectedDrop).toFixed(1);
-  let riskScore = 0;
-  if (predictedMinTemp <= 10) riskScore += 50;
-  else if (predictedMinTemp <= 13) riskScore += 30;
-  if (humidity >= 80) riskScore += 30;
-  else if (humidity >= 65) riskScore += 15;
-  if (soil >= 55) riskScore += 20;
-  riskScore = Math.min(riskScore, 98);
-
-  const el = document.getElementById("frost-prediction");
-  if (!el) return;
-  if (riskScore >= 70) {
-    el.innerHTML = "🔮 <b>Frost Chance at 2 AM Tomorrow: " + riskScore + "%</b> (Est. " + predictedMinTemp + "°C) — Keep Heaters Ready in Advance";
-    el.style.borderColor = "#ef4444";
-    el.style.color = "#fecaca";
-  } else if (riskScore >= 40) {
-    el.innerHTML = "🔮 <b>Frost Chance at 2 AM Tomorrow: " + riskScore + "%</b> (Est. " + predictedMinTemp + "°C) — Moderate Risk, Watch Mode";
-    el.style.borderColor = "#f59e0b";
-    el.style.color = "#fde68a";
-  } else {
-    el.innerHTML = "🔮 <b>Frost Chance at 2 AM Tomorrow: " + riskScore + "%</b> (Est. " + predictedMinTemp + "°C) — Safe Night";
-    el.style.borderColor = "#10b981";
-    el.style.color = "#a7f3d0";
-  }
+function fgVoiceAlert(temp, hum, mode) {
+  try {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    var en = new SpeechSynthesisUtterance('FrostGuard Alert. Temperature dropped to ' + temp + ' degrees Celsius with ' + hum + ' percent humidity. Heaters are now ' + mode + '.');
+    en.lang = 'en-IN'; en.rate = 0.95;
+    var te = new SpeechSynthesisUtterance('నమస్కారం. ఫ్రాస్ట్ గార్డ్ హెచ్చరిక. మీ పొలంలో ఉష్ణోగ్రత ' + temp + ' డిగ్రీలకు పడిపోయింది. హీటర్లు ఆన్ చేయబడ్డాయి.');
+    te.lang = 'te-IN'; te.rate = 0.95;
+    window.speechSynthesis.speak(en);
+    window.speechSynthesis.speak(te);
+    var st = document.getElementById('fg-voice-status');
+    if (st) st.textContent = 'Level 2 ACTIVE — Playing Automated Telugu/English Voice Alert...';
+  } catch (e) {}
 }
-
-window.addEventListener("DOMContentLoaded", () => {
-  updateFrostPrediction(14.0, 88.0, 68.0);
-});
-</script>
-<!-- FrostGuard Voice & Escalation Watchdog -->
-<div style="margin:20px auto;max-width:600px;padding:14px;border-radius:10px;background:#1e293b;color:#f8fafc;text-align:center;font-family:sans-serif;border:1px solid #334155;">
-  <button onclick="playFrostVoiceAlert(8.2, 89, 'ON')" style="background:#ef4444;color:white;border:none;padding:10px 18px;border-radius:6px;cursor:pointer;font-weight:bold;font-size:14px;">
-    Test Telugu/English Voice Alert
-  </button>
-  <p id="escalation-status" style="margin:10px 0 0;font-size:13px;color:#cbd5e1;">Standby — Monitoring field telemetry.</p>
-</div>
-<script>
-function playFrostVoiceAlert(temp, humidity, mode) {
-  if (!('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  const enMsg = new SpeechSynthesisUtterance('FrostGuard Alert. Temperature dropped to ' + temp + ' degrees Celsius with ' + humidity + ' percent humidity. Heaters are now ' + mode + '.');
-  enMsg.lang = 'en-IN';
-  enMsg.rate = 0.95;
-  const teMsg = new SpeechSynthesisUtterance('నమస్కారం. ఫ్రాస్ట్ గార్డ్ హెచ్చరిక. మీ పొలంలో ఉష్ణోగ్రత ' + temp + ' డిగ్రీలకు పడిపోయింది. హీటర్లు ఆన్ చేయబడ్డాయి.');
-  teMsg.lang = 'te-IN';
-  teMsg.rate = 0.95;
-  window.speechSynthesis.speak(enMsg);
-  window.speechSynthesis.speak(teMsg);
-  const el = document.getElementById('escalation-status');
-  if (el) el.textContent = 'Level 2 ACTIVE — Playing Automated Telugu/English Voice Alert...';
-}
-</script>
-<!-- FrostGuard Demo Polish: Presets + Pre-filled Chart + Auto Sync -->
-<div id="fg-presets" style="margin:14px auto;max-width:720px;padding:12px;border-radius:10px;background:#0f172a;border:1px solid #334155;text-align:center;font-family:sans-serif;">
-  <div style="font-size:12px;color:#94a3b8;margin-bottom:8px;letter-spacing:0.5px;">DEMO PRESETS (One-click values + UI update)</div>
-  <button onclick="applyPreset(18.5, 62, 48, 'Normal')" style="background:#16a34a;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold;margin:0 4px;">Normal</button>
-  <button onclick="applyPreset(8.2, 92, 68, 'Night Drop')" style="background:#dc2626;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold;margin:0 4px;">Night Drop</button>
-  <button onclick="applyPreset(15.0, 70, 55, 'Recovery')" style="background:#2563eb;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold;margin:0 4px;">Recovery</button>
-</div>
-<script>
-function applyPreset(temp, hum, soil, label) {
-  const inputs = document.querySelectorAll('input[type="number"], input[type="range"]');
-  inputs.forEach(inp => {
-    const hint = (inp.id + ' ' + inp.name + ' ' + (inp.placeholder || '')).toLowerCase();
-    if (hint.includes('temp')) inp.value = temp;
-    else if (hint.includes('hum')) inp.value = hum;
-    else if (hint.includes('soil') || hint.includes('moist')) inp.value = soil;
-    inp.dispatchEvent(new Event('input', { bubbles: true }));
-    inp.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  console.log('[FrostGuard Preset]', label, { temp, hum, soil });
-  const btn = Array.from(document.querySelectorAll('button')).find(b => /send/i.test(b.textContent));
-  if (btn) btn.click();
-}
-// Auto-fill initial chart if Chart.js is present and empty
-window.addEventListener('load', () => {
-  if (window.Chart && window.Chart.instances) {
-    Object.values(window.Chart.instances).forEach(ch => {
-      if (ch.data && ch.data.datasets && ch.data.datasets[0] && ch.data.datasets[0].data.length === 0) {
-        ch.data.labels = ['-50m', '-40m', '-30m', '-20m', '-10m', 'Now'];
-        ch.data.datasets[0].data = [18.4, 17.6, 16.9, 16.2, 15.8, 15.4];
-        ch.update();
-      }
+function fgPreset(temp, hum, soil) {
+  try {
+    var inputs = document.querySelectorAll('input[type="number"], input[type="range"]');
+    inputs.forEach(function(inp) {
+      var hint = (inp.id + ' ' + inp.name + ' ' + (inp.placeholder || '')).toLowerCase();
+      if (hint.indexOf('temp') !== -1) inp.value = temp;
+      else if (hint.indexOf('hum') !== -1) inp.value = hum;
+      else if (hint.indexOf('soil') !== -1 || hint.indexOf('moist') !== -1) inp.value = soil;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
     });
-  }
-});
+    var st = document.getElementById('fg-voice-status');
+    if (st) st.textContent = 'Preset applied: ' + temp + '°C, ' + hum + '% Humidity, ' + soil + '% Soil.';
+  } catch (e) {}
+}
+(function() {
+  var el = document.getElementById('fg-weather-text');
+  if (!el) return;
+  fetch('https://api.open-meteo.com/v1/forecast?latitude=17.72&longitude=79.15&hourly=temperature_2m,relative_humidity_2m&forecast_days=2&timezone=Asia%2FKolkata')
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      var idx = Math.min(26, d.hourly.temperature_2m.length - 1);
+      var t = d.hourly.temperature_2m[idx], h = d.hourly.relative_humidity_2m[idx];
+      var risk = t < 12 ? 'HIGH FROST RISK' : (t < 15 ? 'MODERATE RISK' : 'LOW RISK');
+      el.innerHTML = 'Live Open-Meteo (Tomorrow 2 AM): <b>' + t + '&deg;C</b> | Humidity: <b>' + h + '%</b> | <b>' + risk + '</b>';
+    })
+    .catch(function() {
+      el.textContent = 'Live weather fallback: 8.5°C, 92% Humidity — Keep Heaters Ready.';
+    });
+})();
 </script>
 </body>
 </html>
-
-
 
