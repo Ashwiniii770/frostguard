@@ -138,6 +138,7 @@ This keeps heaters engaged continuously across repeated frost readings while ens
 
 <img width="2358" height="1180" alt="Screenshot 2026-12-18 183415" src="https://github.com/user-attachments/assets/58d01432-f162-438f-a217-8ed718a16c4c" />
 
+
 *Live AWS DynamoDB state table (`FrostGuardState` in `ap-south-1`) persisting `farm-node-01` state (`HEATERS_ON`) for edge-triggered deduplication.*
 
 <img width="2566" height="576" alt="Screenshot 2026-12-20 164022" src="https://github.com/user-attachments/assets/906d888b-a35e-4b48-bc3a-0edf53c2ad69" />
